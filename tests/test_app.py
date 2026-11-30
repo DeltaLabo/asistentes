@@ -1,101 +1,149 @@
-from pathlib import Path
+import base64
+import json
+import os
 import unittest
-from unittest.mock import patch
-from uuid import uuid4
+from pathlib import Path
+from unittest.mock import Mock, patch
 
 from streamlit.testing.v1 import AppTest
 
-from scripts.data import FIELDS
-from scripts.github_store import GitHubError
-from test_store import ROW, MemoryStore
+from funda.config import source_stamp
+from funda.ledger import append_batch
+from funda.store import Store
+from vie.data import SCHEMAS
+from vie.scholarships import SCHOLARSHIP
 
 
-class AppTests(unittest.TestCase):
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def vie_tables():
+    tables = {name: (list(fields), []) for name, fields in SCHEMAS.items()}
+    tables['projects'][1].append(dict(id='TEST01', tipo='PRI', presupuesto='100000', codigo='00100', titulo='Proyecto ficticio'))
+    tables['staff'][1].append(dict(id='TEST', nombre='Persona ficticia', tipo='INV', role='Research assistant'))
+    tables['eligibility'][1].append(dict(id_asis='TEST', tipo='INV'))
+    tables['hours1'][1].append(dict(id_asis='TEST', id_proy='TEST01', semestre='1', horas='2', sem_ini='-2', sem_fin='4', year='2027'))
+    tables['research_budgets'][1].append(dict(id='BUD01', research_project='TEST01', year='2027', category=SCHOLARSHIP,
+                                             amount='1000000', source_document='Inventado', source_page='1', notes=''))
+    return tables
+
+
+class AssistantsTests(unittest.TestCase):
     def setUp(self):
-        self.config={"password":"test-password","token":uuid4().hex,"repository":"DeltaLabo/work-packages","branch":"main"}
-        self.start_patch("scripts.config.settings",return_value=self.config)
-        self.snapshot=self.start_patch("scripts.github_store.WorkPackageStore.snapshot",return_value=(list(FIELDS),[ROW]))
-        self.start_patch("requests.request",side_effect=AssertionError("No real GitHub calls in tests"))
-        self.saved=self.start_patch("scripts.github_store.WorkPackageStore.save",return_value=ROW|{"id":"022026"})
-
-    def start_patch(self,name,**kwargs):
-        p=patch(name,**kwargs);r=p.start();self.addCleanup(p.stop);return r
+        env = patch.dict(os.environ, dict(VIE_PASSWORD='vie-fixture', VIE_TOKEN='', VIE_LOCAL_PATH='fixture',
+                                          FUNDATEC_PASSWORD='funda-fixture', FUNDATEC_ADMIN_PASSWORD='coord-fixture',
+                                          FUNDATEC_TOKEN=''))
+        env.start()
+        self.addCleanup(env.stop)
 
     def open(self):
-        return AppTest.from_file(str(Path(__file__).resolve().parents[1]/"app.py"),default_timeout=20).run()
+        return AppTest.from_file(str(ROOT / 'app.py'), default_timeout=15).run()
 
-    def click(self,app,label):
-        next(b for b in app.button if b.label==label).click().run()
-        self.assertEqual(len(app.exception),0)
+    def choose(self, app, area):
+        app.session_state['assistant_area'] = area
+        app.run()
 
-    def login(self,app):
-        app.text_input(key="login_password").set_value("test-password")
-        self.click(app,"Log in")
+    def click(self, app, label):
+        next(item for item in app.button if item.label == label).click().run()
+        self.assertFalse(app.exception)
 
-    def fill(self,app):
-        for field in FIELDS[1:]:
-            collection=app.text_input if field in ("title","payment","supervisor","professor") else app.text_area
-            collection(key="field_"+field).set_value(ROW[field])
+    def login_funda(self, app):
+        app.sidebar.text_input[0].set_value('funda-fixture')
+        self.click(app, 'Entrar')
 
-    def test_public_browse_pdf_and_literal_search_need_no_password(self):
-        app=self.open()
-        self.assertEqual(len(app.exception),0)
-        self.assertEqual(app.radio[0].value,"Browse")
-        self.assertEqual(len(app.get("download_button")),1)
-        self.assertEqual(len(app.text_input),1)
-        app.text_input[0].set_value("not-present").run()
-        self.assertEqual(len(app.get("download_button")),0)
-        self.saved.assert_not_called()
+    def test_each_tab_requires_its_own_password_before_private_reads(self):
+        with patch('vie.workspace.load_local') as vie, patch('funda.workspace.local_read') as funda:
+            app = self.open()
+            self.assertEqual([tab.label for tab in app.tabs], ['VIE', 'FUNDA'])
+            self.assertEqual(app.sidebar.text_input[0].label, 'VIE password')
+            self.choose(app, 'FUNDA')
+            app.sidebar.text_input[0].set_value('vie-fixture')
+            self.click(app, 'Entrar')
+            self.assertTrue(app.error)
+            self.assertFalse(app.dataframe)
+            vie.assert_not_called()
+            funda.assert_not_called()
 
-    def test_editing_stays_locked_and_blank_password_disables_it(self):
-        app=self.open();app.radio[0].set_value("Create").run()
-        self.assertEqual(len(app.text_area),0)
-        app.text_input(key="login_password").set_value("wrong")
-        self.click(app,"Log in")
-        self.assertEqual(app.error[0].value,"Incorrect password.")
-        self.saved.assert_not_called()
-        self.config["password"]=""
-        app=self.open();app.radio[0].set_value("Edit").run()
-        self.assertEqual(len(app.text_area),0)
+    def test_vie_keeps_existing_weeks_and_uses_the_annual_budget_in_appointments_and_reports(self):
+        with patch('vie.workspace.load_local', return_value=vie_tables()):
+            app = self.open()
+            app.sidebar.text_input[0].set_value('vie-fixture')
+            self.click(app, 'Log in')
+            app.number_input(key='planning_year').set_value(2027).run()
+            self.assertFalse(app.exception)
+            self.assertEqual(app.dataframe[0].value['Scholarship budget (CRC)'].sum(), 1_000_000)
+            self.assertGreater(app.dataframe[0].value['Assigned cost (CRC)'].sum(), 0)
+            self.assertEqual(next(r for r in app.radio if r.label == 'Scholarship records').options,
+                             ['Assistant assignments', 'Costing categories'])
+            next(r for r in app.radio if r.label == 'Action').set_value('Edit').run()
+            self.assertFalse(app.exception)
+            self.assertEqual(app.number_input(key='editor_sem_ini').value, -2)
+            self.assertTrue(next(b for b in app.button if b.label == 'Submit for review').disabled)
+            app.radio(key='vie_section').set_value('Reportes').run()
+            next(n for n in app.number_input if n.label == 'Report year').set_value(2027).run()
+            self.click(app, 'Generate reports')
+            self.assertFalse(app.error)
+            self.assertEqual(len(app.get('download_button')), 2)
+            self.choose(app, 'FUNDA')
+            self.assertEqual(app.sidebar.text_input[0].label, 'Contraseña')
+            self.choose(app, 'VIE')
+            self.assertFalse(app.sidebar.text_input)
 
-    def test_preview_and_save_use_same_operation_and_logout_removes_editing(self):
-        app=self.open();app.radio[0].set_value("Create").run();self.login(app);self.fill(app)
-        self.click(app,"Preview PDF")
-        self.assertEqual(len(app.get("download_button")),1)
-        self.click(app,"Save work package")
-        self.assertEqual(self.saved.call_count,1)
-        self.assertIn("022026",app.success[0].value)
-        self.assertIsNone(self.saved.call_args.args[2])
-        self.click(app,"Log out")
-        self.assertEqual(len(app.text_area),0)
+    def test_funda_keeps_assignment_and_document_workflows_behind_the_right_access(self):
+        data = append_batch({'version': 1, 'events': []}, [
+            dict(kind='student', name='Persona ficticia', actor='Test'),
+            dict(kind='term', code='2026-2', actor='Test'),
+        ], 'fixture')
+        with patch('funda.workspace.local_read', return_value=data), \
+             patch('funda.references.read_reference', return_value={}), \
+             patch('funda.staff.load_staff', return_value={'TEST': {'staff_id': 'TEST', 'name': 'Persona ficticia'}}), \
+             patch('funda.references.reference', return_value={'fixture-0': 'TEST'}):
+            app = self.open()
+            self.choose(app, 'FUNDA')
+            self.login_funda(app)
+            self.assertTrue(app.selectbox(key='profile_student'))
+            app.radio(key='student_section').set_value('Documentos').run()
+            self.assertEqual(len(app.get('file_uploader')), 2)
+            app.radio(key='section').set_value('Coordinación').run()
+            self.assertFalse(any(r.key == 'coordination_section' for r in app.radio))
+            app.text_input(key='coordinator_password').set_value('coord-fixture')
+            self.click(app, 'Entrar a Coordinación')
+            sections = app.radio(key='coordination_section')
+            self.assertIn('Trabajos asignados', sections.options)
+            self.assertNotIn('Presupuesto', sections.options)
+            sections.set_value('Trabajos asignados').run()
+            self.assertFalse(app.exception)
 
-    def test_target_change_explicitly_reseeds_form_and_snapshot(self):
-        self.snapshot.return_value=(list(FIELDS),[ROW,ROW|{"id":"022026","title":"Second"}])
-        app=self.open();app.radio[0].set_value("Edit").run();self.login(app)
-        app.text_input(key="field_title").set_value("Unsaved change")
-        app.selectbox(key="edit_package").set_value("022026").run()
-        self.assertEqual(app.text_input(key="field_title").value,"Second")
-        self.assertEqual(app.session_state["editor_original"]["id"],"022026")
 
-    def test_failed_save_keeps_operation_for_recovery_without_duplicate_creation(self):
-        self.saved.side_effect=GitHubError("Reply lost")
-        app=self.open();app.radio[0].set_value("Create").run();self.login(app);self.fill(app)
-        self.click(app,"Save work package")
-        first=self.saved.call_args.args
-        self.saved.side_effect=None
-        self.click(app,"Save work package")
-        self.assertEqual(first,self.saved.call_args.args)
+class SharedLedgerTests(unittest.TestCase):
+    def test_funda_write_preserves_finance_events_and_reloads_staff_links(self):
+        data = append_batch({'version': 1, 'events': []}, [
+            dict(kind='student', name='Persona ficticia', actor='Test'),
+        ], 'fixture')
+        finance = dict(kind='budget_movement', id='budget-fixture', amount='125.00')
+        data['events'].append(finance)
+        store = Store('fixture-token')
+        store.read = Mock(return_value=(data, 'fixture-sha'))
+        store.request = Mock(return_value=Mock(ok=True))
+        directory = {'TEST': {'staff_id': 'TEST', 'name': 'Persona ficticia'}}
+        with patch.dict(os.environ, {'FUNDATEC_PASSWORD': 'base-fixture', 'FUNDATEC_ADMIN_PASSWORD': 'admin-fixture'}), \
+             patch('funda.config.st.session_state', {}) as state, \
+             patch('funda.staff.load_staff', return_value=directory), \
+             patch('funda.references.read_reference', return_value={'fixture-0': 'TEST'}) as links:
+            state['auth'] = state['coordinator_auth'] = source_stamp()
+            with self.assertRaisesRegex(ValueError, 'asistencias'):
+                store.save([{'kind': 'budget_movement'}], 'denied-fixture')
+            store.read.assert_not_called()
+            store.save([dict(kind='loan', student='fixture-0', currency='CRC', date='2026-06-01',
+                             amount='50', description='Adelanto ficticio', actor='Test')], 'new-fixture')
+        links.assert_called_once_with('data/staff_links.json', store)
+        params = store.request.call_args.kwargs['json']
+        self.assertEqual(params['sha'], 'fixture-sha')
+        written = json.loads(base64.b64decode(params['content']))
+        self.assertEqual(written['events'][:-1], data['events'])
+        self.assertEqual(written['events'][-1]['kind'], 'loan')
+        self.assertNotIn('_staff', written)
 
-    def test_missing_token_is_read_only_and_remote_failure_does_not_use_local_data(self):
-        self.config["token"]=""
-        with patch("scripts.data.read_local",return_value=(list(FIELDS),[ROW])) as local:
-            app=self.open()
-            self.assertEqual(len(app.get("download_button")),1)
-            app.radio[0].set_value("Create").run();self.login(app)
-            self.assertEqual(len(app.text_area),0)
-        self.config["token"]="configured"
-        self.snapshot.side_effect=GitHubError("Offline")
-        with patch("scripts.data.read_local",side_effect=AssertionError("No stale fallback")):
-            app=self.open()
-            self.assertEqual(len(app.exception),0)
-            self.assertEqual(len(app.get("download_button")),0)
+
+if __name__ == '__main__':
+    unittest.main()

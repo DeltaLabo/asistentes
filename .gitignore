@@ -6,3 +6,4 @@ output/tex/*.tex
 .streamlit/secrets.toml
 .pytest_cache/
 tmp/
+/Hoja de pagos LOGO!.xlsx

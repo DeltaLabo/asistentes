@@ -1,6 +1,9 @@
 pandas>=2.2,<4
 PyLaTeX>=1.4,<2
-streamlit[pdf]>=1.66,<2
+streamlit[pdf]>=1.66.1,<2
 requests>=2.32,<3
 reportlab>=4.4,<5
 tzdata>=2025.1
+openpyxl>=3.1,<4
+Pillow>=11,<13
+pypdf>=6,<7

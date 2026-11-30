@@ -1,0 +1,7 @@
+[server]
+headless = true
+maxUploadSize = 5
+enableStaticServing = false
+
+[browser]
+gatherUsageStats = false
