@@ -7,6 +7,12 @@ La app de Streamlit ocupa el espacio de Work Packages. Tiene dos pestañas:
 
 Staff sigue siendo el directorio de personas. Los registros, documentos, expedientes y referencias institucionales se consultan en sus repositorios privados.
 
+## Control de trabajo en FUNDA
+
+En **Estudiantes → Saldos → Mis trabajos** se consultan unidades, horas por unidad, tarifa, avance, pagos y pendiente de cada trabajo. Coordinación registra los acuerdos y el avance desde **Trabajos asignados**. El avance usa las condiciones del acuerdo seleccionado.
+
+Los depósitos de FUNDATEC se confirman en la solicitud correspondiente. Si un depósito paga un trabajo, también se puede indicar el trabajo y el monto aplicado al registrarlo. Compras y adelantos conservan sus propios saldos.
+
 ## Despliegue
 
 Usa Python 3.13 y `app.py` en la rama `main` de `DeltaLabo/asistentes`. Configura los secretos desde [secrets.example.toml](.streamlit/secrets.example.toml). La pestaña VIE usa `VIE_PASSWORD` y `VIE_TOKEN` con permisos para leer y presentar propuestas en VIE. FUNDA usa `FUNDATEC_PASSWORD`, el segundo acceso `FUNDATEC_ADMIN_PASSWORD` y `FUNDATEC_TOKEN` con Contents Read and write en Fundatec. `STAFF_TOKEN` requiere Contents Read en Staff. Las pestañas exigen sus propias credenciales antes de consultar registros.

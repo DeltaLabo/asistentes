@@ -3,6 +3,7 @@ from decimal import Decimal
 
 import streamlit as st
 
+from funda.assigned_work_ui import work_table
 from funda.ledger import balances, entities
 from funda.settlements import received, request_remaining
 from funda.account_reconciliation import funding_comparison, current_period
@@ -15,15 +16,13 @@ def student_summary(data, student):
     st.subheader('Mi resumen de saldos')
     if period['cut']:
         st.caption('Cuenta actual desde el corte del ' + period['cut']['date'] + '. Los importes anteriores están en el historial.')
-        st.metric('Pendiente de recibir de FUNDATEC', amount(period['pending']))
-    else:
-        st.caption('Saldos acumulados en colones de todos los períodos registrados para este perfil.')
-        st.metric('Total por cobrar por trabajo y compras', amount(b['work'] + b['expenses']))
+    st.metric('Total por cobrar por trabajo y compras', amount(b['work'] + b['expenses']))
     work, purchases, advances = st.columns(3)
     work.metric('Trabajo realizado por cobrar', amount(b['work']))
     purchases.metric('Compras pendientes de reintegro', amount(b['expenses']))
     advances.metric('Adelantos que debo devolver', amount(b['loans']))
-    st.caption('Para registrar un adelanto devuelto: Registros > Movimientos > Devolución de adelanto personal. Indique la fecha real de la devolución.')
+    st.markdown('**Mis trabajos**')
+    work_table(data, student)
     st.caption('El total por cobrar suma trabajo realizado y compras pendientes. Los adelantos se devuelven por separado y no se descuentan automáticamente.')
     with st.expander('Ver cómo se calcula lo que me deben'):
         st.table([
@@ -38,7 +37,7 @@ def student_summary(data, student):
     requested.metric('Monto solicitado' if not period['cut'] else 'Monto de la cuenta actual', amount(period['named']))
     paid.metric('Depósitos recibidos' if not period['cut'] else 'Recibido en la cuenta actual', amount(period['received']))
     pending.metric('Pendiente de depósito', amount(period['pending']))
-    st.caption('Estas solicitudes se muestran por separado: no se suman al total por cobrar ni sus depósitos cancelan automáticamente el saldo de trabajo, compras o adelantos.')
+    st.caption('Un depósito reduce el saldo de un trabajo cuando se registra el monto aplicado a ese trabajo.')
     comparison = funding_comparison(data, student, 'CRC')
     st.markdown('**Trabajos acordados y cobertura de fondos**')
     agreed, covered, deficit = st.columns(3)

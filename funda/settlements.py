@@ -21,9 +21,20 @@ def plan_remaining(data, plan):
 
 
 def work_totals(data, student, currency, quote=None):
+    if quote is None:
+        from funda.ledger import balances
+        account = balances(data, student, currency)
+        return account['work'] + account['paid_work'], account['paid_work'], account['work']
+
+    from funda.work_control import opening_rows
+
     earned = paid = Decimal(0)
+    for row in opening_rows(data, student, currency):
+        if row['quote'] == quote:
+            earned += Decimal(row['amount'])
+            paid += Decimal(row['paid'])
     for e in data['events']:
-        if e.get('student') != student or e.get('currency') != currency or (quote is not None and e.get('quote', '') != quote):
+        if e.get('student') != student or e.get('currency') != currency or e.get('quote', '') != quote:
             continue
         if e['kind'] == 'work':
             earned += Decimal(e['amount'])
@@ -31,8 +42,8 @@ def work_totals(data, student, currency, quote=None):
             paid += Decimal(e['amount'])
         elif e['kind'] == 'payout':
             paid += Decimal(e['work_amount'])
-        elif e['kind'] == 'account_cut' and quote is None:
-            earned -= Decimal(e['closed_work'])
+        elif e['kind'] == 'fundatec_receipt':
+            paid += Decimal(e.get('work_applied', '0'))
     return earned, paid, earned - paid
 
 

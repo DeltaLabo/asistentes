@@ -18,7 +18,8 @@ KINDS = {
 
 ASSISTANCE_KINDS = {
     'student', 'student_profile', 'student_status', 'quote', 'quote_revision', 'account_cut',
-    'installment', 'term', 'authorization', 'document', 'proposal', 'revoke_authorization', *KINDS,
+    'installment', 'term', 'authorization', 'document', 'proposal', 'revoke_authorization',
+    'work_opening', *KINDS,
 }
 
 PROFILE_FIELDS = {
@@ -91,6 +92,13 @@ def balances(data, student, currency):
                 totals['pay_expense'] += Decimal(event['expense_amount'])
             else:
                 totals[event['kind']] += Decimal(event['amount'])
+                if event['kind'] == 'fundatec_receipt':
+                    totals['pay_work'] += Decimal(event.get('work_applied', '0'))
+    from funda.work_control import opening_rows
+    for row in opening_rows(data, student, currency):
+        if row['quote']:
+            totals['work'] += Decimal(row['amount'])
+            totals['pay_work'] += Decimal(row['paid'])
     totals['pay_work'] += totals['personal_work_payment']
     work = totals['work'] - totals['pay_work'] - closed_work
     expenses = totals['expense'] - totals['pay_expense']
@@ -152,6 +160,9 @@ def validate(data, payload):
     if kind == 'quote_revision':
         from funda.assigned_work import validate_revision
         return validate_revision(data, p)
+    if kind == 'work_opening':
+        from funda.work_control import validate_opening
+        return validate_opening(data, p)
     if kind == 'account_cut':
         from funda.account_reconciliation import validate_cut
         return validate_cut(data, p)
@@ -216,6 +227,15 @@ def validate(data, payload):
         p['expense_amount'] = money(p.get('expense_amount', '0'), allow_zero=True)
         p['amount'] = money(Decimal(p['work_amount']) + Decimal(p['expense_amount']))
     elif kind == 'work':
+        if p.get('agreement_hash'):
+            quote = entities(data, 'quote').get(p.get('quote'))
+            if not quote or digest(quote) != p['agreement_hash']:
+                raise ValueError('Las condiciones del trabajo cambiaron. Actualice la asignación antes de registrar el avance.')
+            if date.fromisoformat(p['date']) > today():
+                raise ValueError('La fecha del avance no puede estar en el futuro.')
+            p['unit'] = quote.get('unit', 'horas')
+            p['hours_per_unit'] = quote.get('hours_per_unit', '1')
+            p['rate'] = quote['rate']
         p['quantity'] = str(number(p['quantity']))
         p['hours_per_unit'] = str(number(p['hours_per_unit']))
         p['hours'] = str(Decimal(p['quantity']) * Decimal(p['hours_per_unit']))

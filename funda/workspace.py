@@ -12,8 +12,8 @@ from funda.staff import attach_staff
 from funda.admin_screens import profiles, documents_screen, templates_screen, request_screen, choose_term, choose_student, authorizations_screen, link_staff_person, profile_exports
 from funda.student_summary import student_summary
 from funda.payment_rules import committed_hours
-from funda.settlements import received, request_remaining, plan_remaining, work_totals, purchase_label
-from funda.assigned_work_ui import edit_assigned_work
+from funda.settlements import received, request_remaining, plan_remaining, purchase_label, work_totals
+from funda.assigned_work_ui import edit_assigned_work, record_progress, work_table
 from funda.account_reconciliation import current_period
 
 
@@ -70,25 +70,14 @@ def student_selector(data, key):
 
 def quote_screen(data, store):
     st.subheader('Trabajos asignados')
-    st.caption('Registre el trabajo y las horas negociadas con cada estudiante, para un proyecto, una actividad o cualquier acuerdo. Asignarlo no registra trabajo realizado ni un pago.')
-    people = entities(data, 'student')
-    rows = []
-    for qid, q in entities(data, 'quote').items():
-        used = sum(Decimal(e['hours']) for e in data['events'] if e['kind'] == 'work' and e.get('quote') == qid)
-        rows.append({'Referencia': q.get('code', ''), 'Proyecto / actividad': q.get('context') or q.get('client', ''), 'Trabajo': q['description'],
-                     'Cantidad acordada': q.get('quantity', ''), 'Unidad': q.get('unit', ''), 'Horas por unidad': q.get('hours_per_unit', ''),
-                     'Estudiante': people[q['student']]['name'], 'Moneda': q['currency'],
-                     'Horas negociadas': float(q['hours']), 'Horas realizadas': float(used),
-                     'Horas disponibles': float(Decimal(q['hours']) - used), 'Monto acordado': float(q['amount']),
-                     'Trabajo realizado (monto)': float(work_totals(data, q['student'], q['currency'], qid)[0]),
-                     'Pagado por trabajo': float(work_totals(data, q['student'], q['currency'], qid)[1]),
-                     'Saldo por trabajo realizado': float(work_totals(data, q['student'], q['currency'], qid)[2])})
-    st.dataframe(rows, hide_index=True, width='stretch')
-    if any(r['Horas disponibles'] < 0 for r in rows):
-        st.warning('Hay trabajo realizado por encima de las horas negociadas.')
-    action = st.radio('Acción del trabajo asignado', ['Registrar', 'Editar'], horizontal=True, key='assignment_action')
     student = student_selector(data, 'quote_student')
     if not student:
+        return
+    work_table(data, student)
+    action = st.radio('Acción del trabajo asignado', ['Registrar', 'Registrar avance', 'Editar'],
+                      horizontal=True, key='assignment_action')
+    if action == 'Registrar avance':
+        record_progress(data, store, student, submit)
         return
     if action == 'Editar':
         edit_assigned_work(data, store, student, submit)
@@ -197,9 +186,14 @@ def movements_screen(data, store, record=None, *, student_mode=False, student=No
     with st.form(f'movement_{kind}_{student}_{currency}_{source}_{st.session_state.get("revision", 0)}'):
         day = st.date_input('Fecha', value=None if kind == 'fundatec_receipt' else today(), max_value=today() if kind == 'fundatec_receipt' or student_mode else None)
         description = st.text_input('Descripción', 'Pago recibido de Fundatec' if kind == 'fundatec_receipt' else '')
-        quote = st.selectbox('Trabajo asignado relacionado (opcional)', [''] + list(quotes),
-            format_func=lambda id: ((quotes[id].get('code') + ' · ') if quotes[id].get('code') else '') + quotes[id]['description'] if id else 'Sin asignación relacionada')
-        values = dict(kind=kind, student=student, currency=currency, date=day.isoformat() if day else '', description=description, quote=quote, term=term)
+        values = dict(kind=kind, student=student, currency=currency, date=day.isoformat() if day else '',
+                      description=description, quote='', term=term)
+        if kind in ('personal_work_payment', 'work') or selected_payment or selected_plan or source == 'direct':
+            options = ['', *quotes]
+            due = [key for key in quotes if work_totals(data, student, currency, key)[2] > 0] if kind == 'personal_work_payment' else []
+            default = options.index(due[0]) if len(due) == 1 else 0
+            values['quote'] = st.selectbox('Trabajo asignado relacionado (opcional)', options, index=default,
+                format_func=lambda key: quotes[key]['description'] if key else 'Sin asignación relacionada')
         if kind == 'work':
             a, b, c = st.columns(3)
             values['quantity'] = a.text_input('Cantidad de unidades', '1')
@@ -210,6 +204,9 @@ def movements_screen(data, store, record=None, *, student_mode=False, student=No
             values['request'] = selected_payment['id']
             values['received_amount'] = st.text_input('Monto recibido de Fundatec', str(request_remaining(data, selected_payment)))
             st.caption('Ingrese solo este depósito. Puede ser menor que el saldo pendiente; la solicitud seguirá abierta por la diferencia.')
+            if quotes:
+                values['work_applied'] = st.text_input('Parte del depósito que paga el trabajo seleccionado (opcional)',
+                    help='Déjelo vacío si el depósito solo se registra en la solicitud FUNDATEC.')
         elif selected_plan:
             amount = st.text_input('Monto recibido de Fundatec', str(plan_remaining(data, selected_plan)))
             values.update(kind='payout', installment=selected_plan['id'], term=selected_plan.get('term'),
@@ -266,9 +263,11 @@ def student_screen(data, store):
 
 def student_movements(data, student):
     with st.expander('Historial de movimientos'):
+        assignments = entities(data, 'quote')
         rows = [{'Fecha': event.get('date', ''), 'Movimiento': KINDS[event['kind']],
                  'Descripción': event.get('description', ''), 'Moneda': event['currency'],
-                 'Monto': event['amount']} for event in data['events']
+                 'Monto': event['amount'], 'Trabajo': assignments.get(event.get('quote'), {}).get('description', ''),
+                 'Aplicado al trabajo': event.get('work_applied', '')} for event in data['events']
                 if event.get('student') == student and event['kind'] in KINDS and event['kind'] != 'fundatec_request']
         if rows:
             st.dataframe(rows, hide_index=True, width='stretch')

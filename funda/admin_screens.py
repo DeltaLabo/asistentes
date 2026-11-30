@@ -204,9 +204,9 @@ def fundatec_form(data, store, submit, sid, aid, term, *, key):
     named_requests(data, store, submit, sid, aid=aid, term=term, key=key)
 
 
-def open_documents():
+def open_student_section(section):
     st.session_state['section'] = 'Estudiantes'
-    st.session_state['student_section'] = 'Documentos'
+    st.session_state['student_section'] = section
 
 
 def profiles(data, store, submit):
@@ -231,7 +231,8 @@ def profiles(data, store, submit):
             st.success('✅ Datos personales completos en Staff.')
         else:
             st.warning('Datos personales pendientes en Staff: ' + ', '.join(missing))
-        st.button('Actualizar mis documentos', on_click=open_documents)
+        st.button('Ver mis trabajos y pagos', on_click=open_student_section, args=('Saldos',))
+        st.button('Actualizar mis documentos', on_click=open_student_section, args=('Documentos',))
 
 
 def profile_exports(data):

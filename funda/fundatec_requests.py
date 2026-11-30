@@ -54,6 +54,19 @@ def validate_request(data, p):
                and e['date'] == p['date'] and Decimal(e['amount']) == Decimal(amount)
                and e.get('reference', '') == reference for e in data['events']):
             raise ValueError('Este depósito ya está registrado. Use una referencia distinta para otro depósito.')
+        if p.get('work_applied'):
+            applied = money(p['work_applied'])
+            assignment = entities(data, 'quote').get(p.get('quote'))
+            if not assignment or (assignment['student'], assignment['currency']) != (p['student'], p['currency']):
+                raise ValueError('Seleccione un trabajo de esta persona y moneda para aplicar el depósito.')
+            from funda.ledger import balances
+            from funda.settlements import work_totals
+            balance = work_totals(data, p['student'], p['currency'], assignment['id'])[2]
+            if Decimal(applied) > min(Decimal(amount), balance, balances(data, p['student'], p['currency'])['work']):
+                raise ValueError('El abono debe caber en el depósito y en el saldo pendiente del trabajo.')
+            p['work_applied'] = applied
+        else:
+            p.pop('work_applied', None)
         p['description'] = 'Pago recibido de Fundatec: ' + request['description']
         p['reference'] = str(p.get('reference', '')).strip()
         return p
