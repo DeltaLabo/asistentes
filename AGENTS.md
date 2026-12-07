@@ -26,3 +26,14 @@ scripts/generate_work_packages.py. Do not regenerate historical reports or use
 real uploads or writes in tests. Use python -m unittest discover -s tests -v.
 Repository: DeltaLabo/asistentes. Coordinate publication and verify the
 actual Assistants URL before changing the Administration link.
+
+<!-- organization-workspace:begin -->
+## Workspace routing
+
+Host Asistentes (GitHub DeltaLabo/asistentes): VIE student planning and FUNDA assistance UI over their canonical private repositories; preserve the historical Work Packages catalog and CLI.
+
+Read [CONTEXT.md](CONTEXT.md) for selected inputs, outputs, and the check.
+Preserve existing work and load only the task's named sources.
+
+Root files follow the [shared convention](../workspace/ROOT_FILES.md).
+<!-- organization-workspace:end -->
