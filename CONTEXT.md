@@ -1,5 +1,5 @@
 <!-- organization-workspace:begin -->
-# work-packages - working contract
+# asistentes - working contract
 
 One job: Host Asistentes (GitHub DeltaLabo/asistentes): VIE student planning and FUNDA assistance UI over their canonical private repositories; preserve the historical Work Packages catalog and CLI.
 
