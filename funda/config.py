@@ -20,9 +20,13 @@ def funda_password():
     return setting('FUNDA_PASSWORD', setting('FUNDATEC_PASSWORD'))
 
 
+def staff_token():
+    return setting('ASSIST_TOKEN', setting('STAFF_TOKEN'))
+
+
 def source_stamp():
-    names = ['FUNDATEC_ADMIN_PASSWORD', 'FUNDATEC_TOKEN', 'STAFF_TOKEN', 'STAFF_LOCAL_PATH', 'FUNDATEC_LOCAL_PATH']
-    values = [funda_password(), *(setting(name) for name in names)] + [setting('FUNDATEC_REPOSITORY', 'DeltaLabo/fundatec'),
+    names = ['FUNDATEC_ADMIN_PASSWORD', 'FUNDATEC_TOKEN', 'STAFF_LOCAL_PATH', 'FUNDATEC_LOCAL_PATH']
+    values = [funda_password(), staff_token(), *(setting(name) for name in names)] + [setting('FUNDATEC_REPOSITORY', 'DeltaLabo/fundatec'),
         setting('FUNDATEC_BRANCH', 'main'), setting('STAFF_REPOSITORY', 'DeltaLabo/staff'), setting('STAFF_BRANCH', 'main')]
     return hashlib.sha256(repr(values).encode()).hexdigest()
 

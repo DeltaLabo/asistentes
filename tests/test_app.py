@@ -8,7 +8,8 @@ from unittest.mock import Mock, patch
 
 from streamlit.testing.v1 import AppTest
 
-from funda.config import source_stamp
+from funda.config import source_stamp, staff_token
+from vie.config import settings as vie_settings
 from funda.ledger import append_batch
 from funda.store import Store
 from vie.closures import CLOSURES_PATH
@@ -156,6 +157,14 @@ class AssistantsTests(unittest.TestCase):
 
 
 class SharedLedgerTests(unittest.TestCase):
+    def test_both_tabs_use_the_configured_assist_token(self):
+        with patch.dict(os.environ, {'ASSIST_TOKEN': 'current-fixture', 'STAFF_TOKEN': 'old-fixture'}):
+            self.assertEqual(staff_token(), 'current-fixture')
+            self.assertEqual(vie_settings()['staff_token'], 'current-fixture')
+            stamp = source_stamp()
+            with patch.dict(os.environ, {'ASSIST_TOKEN': 'replacement-fixture'}):
+                self.assertNotEqual(stamp, source_stamp())
+
     def test_funda_write_preserves_finance_events_and_reloads_staff_links(self):
         data = append_batch({'version': 1, 'events': []}, [
             dict(kind='student', name='Persona ficticia', actor='Test'),

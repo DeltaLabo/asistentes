@@ -39,9 +39,9 @@ def parse_staff(text):
 
 
 def load_staff():
-    from funda.config import setting
+    from funda.config import setting, staff_token
     from funda.store import StoreError
-    token = setting("STAFF_TOKEN")
+    token = staff_token()
     if not token:
         local = setting("STAFF_LOCAL_PATH")
         if local and not setting("FUNDATEC_TOKEN"):
@@ -49,7 +49,7 @@ def load_staff():
                 return parse_staff(Path(local).read_text(encoding="utf-8-sig"))
             except (OSError, ValueError):
                 raise StoreError("No se pudo leer el directorio local de Staff.") from None
-        raise StoreError("Configure STAFF_TOKEN con permiso de lectura en DeltaLabo/staff.")
+        raise StoreError("Configure ASSIST_TOKEN con permiso de lectura en DeltaLabo/staff.")
     repository = setting("STAFF_REPOSITORY", "DeltaLabo/staff")
     branch = setting("STAFF_BRANCH", "main")
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repository):

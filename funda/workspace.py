@@ -333,8 +333,11 @@ def workspace():
         st.rerun()
     try:
         data = attach_staff(st.session_state['snapshot'])
-    except (StoreError, ValueError, OSError):
-        st.error('No se pudo cargar el directorio compartido de Staff. Revise STAFF_TOKEN y los vínculos de personas.')
+    except StoreError as error:
+        st.error(str(error))
+        return
+    except (ValueError, OSError):
+        st.error('No se pudo cargar el directorio compartido de Staff.')
         return
 
     screen = st.radio('Sección', ['Estudiantes', 'Coordinación'], horizontal=True, key='section')

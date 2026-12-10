@@ -37,5 +37,5 @@ def load_directory(token, repository="DeltaLabo/staff", branch="main", *, local_
     elif local_path:
         text = Path(local_path).read_text(encoding="utf-8-sig")
     else:
-        raise ValueError("Configure STAFF_TOKEN with read access to Staff. For an offline preview only, set STAFF_LOCAL_PATH to the external Staff CSV.")
+        raise ValueError("Configure ASSIST_TOKEN with read access to Staff. For an offline preview only, set STAFF_LOCAL_PATH to the external Staff CSV.")
     return parse_directory(text, include_personal=include_personal)

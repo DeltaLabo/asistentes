@@ -18,7 +18,7 @@ def settings():
             "password": get("VIE_PASSWORD"),
             "repository": get("VIE_REPOSITORY", "DeltaLabo/vie"),
             "branch": get("VIE_BRANCH", "main"),
-            "staff_token": get("STAFF_TOKEN"),
+            "staff_token": get("ASSIST_TOKEN", get("STAFF_TOKEN")),
             "staff_repository": get("STAFF_REPOSITORY", "DeltaLabo/staff"),
             "staff_branch": get("STAFF_BRANCH", "main"),
             "local_path": get("VIE_LOCAL_PATH"),
