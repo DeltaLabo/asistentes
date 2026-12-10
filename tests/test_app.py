@@ -51,6 +51,19 @@ class AssistantsTests(unittest.TestCase):
         app.sidebar.text_input[0].set_value('funda-fixture')
         self.click(app, 'Entrar')
 
+    def test_funda_login_uses_deployed_password_before_legacy_name(self):
+        with patch.dict(os.environ, {'FUNDA_PASSWORD': 'funda-fixture', 'FUNDATEC_PASSWORD': 'old-fixture'}), \
+             patch('funda.workspace.local_read', return_value={'version': 1, 'events': []}) as read, \
+             patch('funda.workspace.load_references'), patch('funda.workspace.attach_staff', side_effect=lambda data: data):
+            app = self.open()
+            self.choose(app, 'FUNDA')
+            app.sidebar.text_input[0].set_value('old-fixture')
+            self.click(app, 'Entrar')
+            self.assertTrue(app.error)
+            read.assert_not_called()
+            self.login_funda(app)
+            read.assert_called_once()
+
     def test_each_tab_requires_its_own_password_before_private_reads(self):
         with patch('vie.workspace.load_local') as vie, patch('funda.workspace.local_read') as funda:
             app = self.open()

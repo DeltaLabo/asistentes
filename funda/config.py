@@ -16,9 +16,13 @@ def setting(name, default=''):
         return default
 
 
+def funda_password():
+    return setting('FUNDA_PASSWORD', setting('FUNDATEC_PASSWORD'))
+
+
 def source_stamp():
-    names = ['FUNDATEC_PASSWORD', 'FUNDATEC_ADMIN_PASSWORD', 'FUNDATEC_TOKEN', 'STAFF_TOKEN', 'STAFF_LOCAL_PATH', 'FUNDATEC_LOCAL_PATH']
-    values = [setting(name) for name in names] + [setting('FUNDATEC_REPOSITORY', 'DeltaLabo/fundatec'),
+    names = ['FUNDATEC_ADMIN_PASSWORD', 'FUNDATEC_TOKEN', 'STAFF_TOKEN', 'STAFF_LOCAL_PATH', 'FUNDATEC_LOCAL_PATH']
+    values = [funda_password(), *(setting(name) for name in names)] + [setting('FUNDATEC_REPOSITORY', 'DeltaLabo/fundatec'),
         setting('FUNDATEC_BRANCH', 'main'), setting('STAFF_REPOSITORY', 'DeltaLabo/staff'), setting('STAFF_BRANCH', 'main')]
     return hashlib.sha256(repr(values).encode()).hexdigest()
 
@@ -26,13 +30,13 @@ def source_stamp():
 def coordinator_authorized():
     password = setting('FUNDATEC_ADMIN_PASSWORD')
     stamp = source_stamp()
-    return bool(setting('FUNDATEC_PASSWORD').strip() and password.strip()
+    return bool(funda_password().strip() and password.strip()
                 and st.session_state.get('auth') == stamp
                 and st.session_state.get('coordinator_auth') == stamp)
 
 
 def require_write_access(payloads):
-    if not setting('FUNDATEC_PASSWORD').strip() or st.session_state.get('auth') != source_stamp():
+    if not funda_password().strip() or st.session_state.get('auth') != source_stamp():
         raise ValueError('Inicie sesión antes de guardar cambios.')
     if not payloads:
         raise ValueError('No hay cambios para guardar.')
@@ -85,9 +89,9 @@ def coordinator_login():
 
 
 def authenticated():
-    password = setting('FUNDATEC_PASSWORD')
+    password = funda_password()
     if not password.strip():
-        st.info('Configure FUNDATEC_PASSWORD para habilitar el acceso.')
+        st.info('Configure FUNDA_PASSWORD para habilitar el acceso.')
         return False
     # Clear private state on password, token or source changes.
     stamp = source_stamp()
