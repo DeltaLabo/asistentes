@@ -7,6 +7,8 @@ La app de Streamlit ocupa el espacio de Work Packages. Tiene dos pestañas:
 
 Staff sigue siendo el directorio de personas. Los registros, documentos, expedientes y referencias institucionales se consultan en sus repositorios privados.
 
+En **VIE → Cierre de ejecución** se consulta el cierre documentado del repositorio VIE y su comparación mensual y semestral con los nombramientos calculados.
+
 ## Control de trabajo en FUNDA
 
 En **Estudiantes → Saldos → Mis trabajos** se consultan unidades, horas por unidad, tarifa, avance, pagos y pendiente de cada trabajo. Coordinación registra los acuerdos y el avance desde **Trabajos asignados**. El avance usa las condiciones del acuerdo seleccionado.

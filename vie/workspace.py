@@ -11,6 +11,7 @@ from vie.data import LABELS, SCHEMAS, data_issues, display_frame, export_csv, ex
 from vie.github_store import VIEStore, GitHubError
 from vie.reports import make_reports, workbook
 from vie.config import settings
+from vie.closures import CLOSURES_PATH, comparison, read_closures
 from vie.research import budget_reconciliation
 from zoneinfo import ZoneInfo
 from datetime import datetime
@@ -23,7 +24,10 @@ def client_for(config):
 
 @st.cache_data(ttl=30, max_entries=4, show_spinner=False)
 def live_data(token, repository, branch, staff_token, staff_repository, staff_branch):
-    return VIEStore(token, repository, branch, staff_token=staff_token, staff_repository=staff_repository, staff_branch=staff_branch).snapshot()
+    store = VIEStore(token, repository, branch, staff_token=staff_token,
+                     staff_repository=staff_repository, staff_branch=staff_branch)
+    sha = store.head()
+    return store.snapshot(sha), sha
 
 
 def authenticated(password):
@@ -239,6 +243,46 @@ def assistant_planning(tables, client):
         manage("eligibility",tables,client)
 
 
+def closure_screen(tables, client, sha, local_path):
+    st.subheader('Cierre de ejecución')
+    try:
+        if client:
+            source = client.read(CLOSURES_PATH, sha, optional=True)
+        else:
+            path = Path(local_path) / CLOSURES_PATH
+            source = path.read_text(encoding='utf-8') if path.exists() else None
+        closures = read_closures(source)
+        if not closures:
+            st.info('No hay cierres documentados en el repositorio VIE.')
+            return
+        selected = st.selectbox('Año y proyecto', sorted(closures, reverse=True),
+                                format_func=lambda key: f'{key[0]} · {key[1]}')
+        closure = closures[selected]
+        monthly, semesters = comparison(tables, closure)
+    except (GitHubError, ValueError, OSError) as error:
+        st.error(f'No se pudo mostrar el cierre: {error}')
+        return
+
+    st.caption('CF ' + ', '.join(closure['project_codes']) + ' · ' + closure['source']['filename'])
+    budget, actual, available = st.columns(3)
+    budget.metric('Presupuesto reportado', f"₡{closure['budget']:,.0f}")
+    actual.metric('Ejecución reportada', f"₡{closure['executed']:,.0f}")
+    available.metric('Disponible al cierre', f"₡{closure['available']:,.0f}")
+    st.caption('Diferencia = ejecución reportada menos nombramientos calculados con el calendario y la tarifa de referencia del año.')
+    st.dataframe(semesters, hide_index=True, width='stretch')
+    st.dataframe(monthly, hide_index=True, width='stretch')
+    st.download_button('Descargar comparación mensual (CSV)', export_frame(monthly).to_csv(index=False).encode('utf-8-sig'),
+                       f"cierre_{closure['project']}_{closure['year']}.csv", 'text/csv')
+    if closure.get('extensions'):
+        names = {person['id']: person['nombre'] for person in tables['staff'][1]}
+        with st.expander('Extensiones documentadas'):
+            st.dataframe([
+                {'Asistente': names.get(row['staff_id'], row['staff_id']), 'Inicio': row['start'], 'Fin': row['end'],
+                 'Horas semanales': row['weekly_hours'], 'Ejecución (₡)': row['executed'], 'Referencia': row['evidence']}
+                for row in closure['extensions']
+            ], hide_index=True, width='stretch')
+
+
 def workspace(config):
     with st.sidebar:
         st.header("Autenticación VIE")
@@ -256,9 +300,10 @@ def workspace(config):
         for key in ("editor_context", "report_result"):
             st.session_state.pop(key, None)
         st.rerun()
+    sha = None
     try:
         if client:
-            tables = live_data(config["token"], config["repository"], config["branch"],
+            tables, sha = live_data(config["token"], config["repository"], config["branch"],
                                config["staff_token"], config["staff_repository"], config["staff_branch"])
         else:
             tables = load_local(Path(config["local_path"]), config)
@@ -274,8 +319,10 @@ def workspace(config):
         with st.expander(f"Data to review ({len(issues)})"):
             for issue in issues:
                 st.write(issue)
-    section = st.radio("VIE", ("Nombramientos", "Reportes"), horizontal=True, key="vie_section")
+    section = st.radio("VIE", ("Nombramientos", "Reportes", "Cierre de ejecución"), horizontal=True, key="vie_section")
     if section == "Nombramientos":
         assistant_planning(tables, client)
-    else:
+    elif section == "Reportes":
         reports(tables)
+    else:
+        closure_screen(tables, client, sha, config["local_path"])

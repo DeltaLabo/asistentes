@@ -3,6 +3,7 @@ import json
 import os
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 from streamlit.testing.v1 import AppTest
@@ -10,6 +11,7 @@ from streamlit.testing.v1 import AppTest
 from funda.config import source_stamp
 from funda.ledger import append_batch
 from funda.store import Store
+from vie.closures import CLOSURES_PATH
 from vie.data import SCHEMAS
 from vie.scholarships import SCHOLARSHIP
 
@@ -101,6 +103,31 @@ class AssistantsTests(unittest.TestCase):
             self.assertEqual(app.sidebar.text_input[0].label, 'Contraseña')
             self.choose(app, 'VIE')
             self.assertFalse(app.sidebar.text_input)
+
+    def test_documented_closure_compares_monthly_and_semester_appointment_costs(self):
+        tables = vie_tables()
+        tables['hours1'][1][0].update(sem_ini='1', sem_fin='4')
+        record = dict(project='TEST01', year=2027, currency='CRC', project_codes=['00100'],
+                      source={'filename': 'Cierre de prueba'}, budget=22000, executed=22000, available=0,
+                      monthly=[0, 9000, 13000, 0, 0, 0, 0, 0, 0, 0, 0, 0], semesters=[22000, 0])
+        with TemporaryDirectory() as root, patch.dict(os.environ, {'VIE_LOCAL_PATH': root}), \
+             patch('vie.workspace.load_local', return_value=tables):
+            source = Path(root) / CLOSURES_PATH
+            source.parent.mkdir(parents=True)
+            source.write_text(json.dumps({'version': 1, 'closures': [record]}), encoding='utf-8')
+            app = self.open()
+            app.sidebar.text_input[0].set_value('vie-fixture')
+            self.click(app, 'Log in')
+            app.radio(key='vie_section').set_value('Cierre de ejecución').run()
+            self.assertFalse(app.exception)
+            self.assertFalse(app.error)
+            self.assertEqual(app.dataframe[0].value['Diferencia (₡)'].tolist(), [2800, 0, 2800])
+            monthly = app.dataframe[1].value.set_index('Mes')
+            self.assertEqual(monthly.loc['Febrero', 'Nombramientos calculados (₡)'], 9600)
+            self.assertEqual(monthly.loc['Febrero', 'Diferencia (₡)'], -600)
+            self.assertEqual(monthly.loc['Marzo', 'Diferencia (₡)'], 3400)
+            self.assertEqual(app.metric[2].value, '₡0')
+
 
     def test_funda_keeps_assignment_and_document_workflows_behind_the_right_access(self):
         data = append_batch({'version': 1, 'events': []}, [
