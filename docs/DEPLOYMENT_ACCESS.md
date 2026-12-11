@@ -1,0 +1,72 @@
+# Asistentes deployment access
+
+Deployment: https://deltalab-assistants.streamlit.app/, main/app.py.
+Streamlit may still label the original repository work-packages after its rename;
+do not create a duplicate deployment just because that old label remains.
+
+## December 10 remediation
+
+Recovered context is published in commit 5d70df0, rebased over the current token
+aliases and closure comparison. All 24 tests pass. The existing deployment was
+rebooted and returned to its login screens. FUNDA now displays the specific Staff
+read failure rather than the former generic directory error. The existing
+ASSIST_TOKEN is configured but does not successfully read the canonical directory.
+No token values, password values, ledger data or document bytes were changed.
+
+The deployment's setting-name/status inspection found:
+
+| Setting | Observed status | Required action |
+|---|---|---|
+| VIE_PASSWORD | Present; login worked in audit | Keep existing value |
+| FUNDA_PASSWORD | Present; login works | Keep existing value |
+| VIE_TOKEN | Missing | Add the existing VIE-scoped proposal token used by the standalone VIE app |
+| ASSIST_TOKEN | Present; Staff query fails after reboot | Replace with the working Staff-directory read token used by VIE or Schedule |
+| FUNDATEC_TOKEN | Present; assistance ledger/reference load reaches the Staff step | Keep existing value; verify full authenticated FUNDA read after fixing Staff |
+| FUNDATEC_ADMIN_PASSWORD | Missing | Add the existing Coordination password if administrative modules are to be enabled |
+| ASSIST_REPOSITORY / ASSIST_BRANCH | Legacy names not read by current code | Use STAFF_REPOSITORY / STAFF_BRANCH for canonical directory overrides |
+
+Required scope: VIE_TOKEN has Contents/Pull requests read and write in DeltaLabo/vie;
+ASSIST_TOKEN has Contents read in DeltaLabo/staff. Reuse the existing properly
+scoped values instead of creating a broader token. Do not reuse the Staff app's
+write token when a read-only consumer token is available. Do not paste secrets
+into chat, source files, reports or command output.
+
+## Apply in Streamlit Settings → Secrets
+
+Keep other existing settings. Edit the existing ASSIST_TOKEN assignment instead
+of appending a duplicate TOML key. Add the missing VIE_TOKEN and, for Coordination,
+FUNDATEC_ADMIN_PASSWORD. The blank values below are placeholders, not working
+credentials or instructions to clear configured values:
+
+```toml
+VIE_TOKEN = ""
+ASSIST_TOKEN = ""
+FUNDATEC_ADMIN_PASSWORD = ""
+
+VIE_REPOSITORY = "DeltaLabo/vie"
+VIE_BRANCH = "main"
+STAFF_REPOSITORY = "DeltaLabo/staff"
+STAFF_BRANCH = "main"
+FUNDATEC_REPOSITORY = "DeltaLabo/fundatec"
+FUNDATEC_BRANCH = "main"
+```
+
+FUNDA_PASSWORD is preferred with FUNDATEC_PASSWORD fallback. ASSIST_TOKEN is
+preferred with STAFF_TOKEN fallback. A present blank preferred name masks its
+legacy fallback. Configure the preferred keys consistently; do not silently
+fall back to a different credential after an authentication error.
+
+## Read-only completion checks
+
+1. Save secrets and wait for Streamlit to restart; use a fresh session.
+2. Sign into VIE. Verify annual scholarship planning, reports and Cierre de
+   ejecución load from the intended VIE/Staff repositories. Do not save a proposal.
+3. Switch to FUNDA and sign in independently. Verify profiles, balances and the
+   selected semester's document metadata load. Do not upload or report payments.
+4. Verify Coordination accepts its second existing password and reveals its
+   administrative modules; closing it must hide those controls.
+5. Log out, reload, and confirm private content remains hidden.
+
+Until these checks pass, the deployment-access issue remains open even though
+the product tests pass. The current failure does not justify copying private
+sources into this repository, changing Staff identities or weakening passwords.

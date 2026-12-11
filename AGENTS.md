@@ -2,6 +2,8 @@
 
 Read [the December 10 reconciliation](docs/WEB_APP_CONTEXT_2026-12-10.md) for
 the verified app URL, newer upstream credential names and deployment blockers.
+Use [deployment access](docs/DEPLOYMENT_ACCESS.md) for the specific missing/failed
+secret settings and read-only completion checks. Keep secret values out of records.
 
 Streamlit entry point app.py. The former Work Packages space hosts the VIE and
 FUNDA tabs. Keep their separate passwords, Fundatec's second coordination

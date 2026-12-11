@@ -17,6 +17,9 @@ Los depósitos de FUNDATEC se confirman en la solicitud correspondiente. Si un d
 
 ## Despliegue
 
+Consulta [acceso al despliegue](docs/DEPLOYMENT_ACCESS.md) para corregir los
+tokens pendientes y verificar ambas pestañas sin escribir registros reales.
+
 Usa Python 3.13 y `app.py` en la rama `main` de `DeltaLabo/asistentes`. Configura los secretos desde [secrets.example.toml](.streamlit/secrets.example.toml). La pestaña VIE usa `VIE_PASSWORD` y `VIE_TOKEN` con permisos para leer y presentar propuestas en VIE. FUNDA usa `FUNDA_PASSWORD`, el segundo acceso `FUNDATEC_ADMIN_PASSWORD` y `FUNDATEC_TOKEN` con Contents Read and write en Fundatec. `ASSIST_TOKEN` requiere Contents Read en Staff. Se acepta `STAFF_TOKEN` como nombre anterior. Las pestañas exigen sus propias credenciales antes de consultar registros.
 
 Verifica ambas pestañas en Asistentes antes de publicar las interfaces reducidas de VIE y Fundatec. Después configura `ASSISTANTS_APP_URL` en Administración con la URL verificada del espacio reutilizado.
