@@ -58,6 +58,29 @@ fall back to a different credential after an authentication error.
 
 ## Read-only completion checks
 
+### Live result after the user saved secrets
+
+Verified 2026-12-10 in a fresh browser session:
+
+- VIE authenticated and loaded annual scholarship planning and assignment/category
+  controls from VIE and Staff. The former missing-token message disappeared.
+- Cierre de ejecución loaded the documented 2026 INVE00 closure, its metrics and
+  monthly/semester comparison tables.
+- Reportes generated in-memory results and offered Excel and selected CSV downloads.
+  No saved historical report was overwritten and no appointment proposal was submitted.
+- FUNDA authenticated independently and loaded the canonical Staff-linked profiles,
+  balances/work summaries and the selected semester's document metadata. The former
+  Staff-query failure disappeared. No uploads or account movements were submitted.
+- Coordination displayed its separate configured password gate and rejected the
+  ordinary app password. Its successful administrative login/screens remain unverified;
+  this audit did not know or inspect the separate password.
+- Logout followed by reload hid private tables and restored both tabs' password gates.
+
+Both primary data-loading blockers are resolved in the observed live session.
+This verifies read paths and in-memory report generation, not production writes
+or every possible record/semester. The historical setting-status table above is
+the before-remediation observation, not the current deployment configuration.
+
 1. Save secrets and wait for Streamlit to restart; use a fresh session.
 2. Sign into VIE. Verify annual scholarship planning, reports and Cierre de
    ejecución load from the intended VIE/Staff repositories. Do not save a proposal.
