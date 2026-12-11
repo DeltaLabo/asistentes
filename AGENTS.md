@@ -1,5 +1,8 @@
 # DeltaLAB Asistentes
 
+Read [the December 10 reconciliation](docs/WEB_APP_CONTEXT_2026-12-10.md) for
+the verified app URL, newer upstream credential names and deployment blockers.
+
 Streamlit entry point app.py. The former Work Packages space hosts the VIE and
 FUNDA tabs. Keep their separate passwords, Fundatec's second coordination
 password and authenticated access to each private repository. Keep static
@@ -18,8 +21,9 @@ assets, documents and budget history. FUNDA writes only assistance events and
 retains the complete ledger on a save. Preserve authorization, attachment
 verification, current Staff links, compare-and-swap and idempotent retries.
 Staff is the canonical personal directory for both tabs. The Fundatec financial
-app owns its budget and reconciliation UI. Changes to assigned-work and
-financial rules are deferred until the user reviews those flows.
+app owns its budget and reconciliation UI. Preserve the implemented assignment
+progress, verified opening and explicit receipt allocation described in
+docs/WEB_APP_CONTEXT_2026-12-10.md. Further work-rule changes need the user's scope.
 
 Preserve the historical Work Packages catalog, IDs, source images and CLI
 scripts/generate_work_packages.py. Do not regenerate historical reports or use
