@@ -5,6 +5,14 @@ the verified app URL, newer upstream credential names and deployment blockers.
 Use [deployment access](docs/DEPLOYMENT_ACCESS.md) for the specific missing/failed
 secret settings and read-only completion checks. Keep secret values out of records.
 
+Payment-request order follows the user-confirmed Fundatec form (2026-12-15):
+beneficiary/identity, total hours, calculated total, start/end, agreement,
+Asistencia justification, declaration/student code, Ocasional, DeltaLAB project,
+form payment date and this request's amount. Extra contact/bank/document controls
+belong below the main flow. Weekly requests may retain form_payment_date without
+moving their weekly reservations; never turn that date into a received payment
+or override the amount derived from approved rate and hours.
+
 Streamlit entry point app.py. The former Work Packages space hosts the VIE and
 FUNDA tabs. Keep their separate passwords, Fundatec's second coordination
 password and authenticated access to each private repository. Keep static

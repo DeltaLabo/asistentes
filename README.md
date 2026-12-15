@@ -15,6 +15,19 @@ En **Estudiantes → Saldos → Mis trabajos** se consultan unidades, horas por 
 
 Los depósitos de FUNDATEC se confirman en la solicitud correspondiente. Si un depósito paga un trabajo, también se puede indicar el trabajo y el monto aplicado al registrarlo. Compras y adelantos conservan sus propios saldos.
 
+## Orden de la solicitud de pago
+
+FUNDA → Coordinación → Solicitud de pago sigue el formulario de Fundatec:
+beneficiario y cédula, total de horas, monto total calculado, inicio, final,
+acuerdo, justificación «Asistencia», declaración jurada y carné, tipo «Ocasional»,
+proyecto DeltaLAB, fecha de pago y monto de esta solicitud para esa fecha.
+La cuenta, el contacto y los documentos quedan en un bloque adicional al final.
+La distribución y tarifa se ajustan en el desplegable de cálculo de horas.
+En solicitudes de varias semanas, la fecha del formulario se conserva como
+form_payment_date; las reservas semanales conservan sus fechas y límites.
+El monto mostrado al final corresponde a esta solicitud; no suma otros pagos.
+Las fechas y los importes de un ejemplo no crean registros ni pagos recibidos.
+
 ## Despliegue
 
 Consulta [acceso al despliegue](docs/DEPLOYMENT_ACCESS.md) para corregir los

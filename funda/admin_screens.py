@@ -61,7 +61,7 @@ def choose_term(data, key):
                         format_func=lambda code: f"{code[:4]} · Semestre {'I' if code[-1]=='1' else 'II'}")
 
 
-def choose_student(data, key, include_archived=False):
+def choose_student(data, key, include_archived=False, *, label='Estudiante'):
     people = entities(data, 'student') if include_archived else active_students(data)
     if not people:
         st.info('Agregue un estudiante para comenzar.')
@@ -73,7 +73,7 @@ def choose_student(data, key, include_archived=False):
         st.session_state.pop(key, None)
     def remember():
         st.session_state['selected_student'] = st.session_state[key]
-    selected = st.selectbox('Estudiante', list(people), format_func=lambda id: people[id]['name'], key=key,
+    selected = st.selectbox(label, list(people), format_func=lambda id: people[id]['name'], key=key,
                             on_change=remember)
     st.session_state['selected_student'] = selected
     return selected
@@ -131,7 +131,7 @@ def named_requests(data, store, submit, sid, *, aid=None, term=None, key='named'
         st.caption('No hay asistencias nombradas registradas para esta selección.')
         return
     st.markdown('**Asistencias nombradas y pagos recibidos**')
-    st.dataframe([{'Inicio': e['start'], 'Final': e['end'], 'Fecha de pago en Fundatec': '' if e.get('weeks') else e['date'],
+    st.dataframe([{'Inicio': e['start'], 'Final': e['end'], 'Fecha de pago en Fundatec': e.get('form_payment_date', '') if e.get('weeks') else e['date'],
         'Horas por semana': e.get('weekly_hours', ''), 'Semanas': str(len(e['weeks'])) if e.get('weeks') else '',
         'Horas totales': float(e['hours']), 'Moneda': e['currency'], 'Monto nombrado': float(e['amount']),
         'Monto recibido': float(received(data, rid)), 'Saldo pendiente': float(request_remaining(data, e)),
@@ -141,29 +141,41 @@ def named_requests(data, store, submit, sid, *, aid=None, term=None, key='named'
         chosen = st.selectbox('Asistencia registrada', list(requests), key=key + '_copy_request',
             format_func=lambda rid: f"{requests[rid]['start']} a {requests[rid]['end']} · {requests[rid]['hours']} h")
         entry = requests[chosen]
-        for label, value in [('Inicio', date.fromisoformat(entry['start']).strftime('%d/%m/%Y')),
-                             ('Final', date.fromisoformat(entry['end']).strftime('%d/%m/%Y')),
-                             ('Horas', entry['hours']), ('Monto', entry['amount'])]:
+        for label, value in [('Horas', entry['hours']), ('Monto', entry['amount']),
+                             ('Inicio', date.fromisoformat(entry['start']).strftime('%d/%m/%Y')),
+                             ('Final', date.fromisoformat(entry['end']).strftime('%d/%m/%Y'))]:
             st.caption(label)
             st.code(value, language=None)
         if entry.get('weeks'):
             st.dataframe([{'Desde': w['start'], 'Hasta': w['end'], 'Horas': float(w['hours'])} for w in entry['weeks']], hide_index=True, width='stretch')
-        else:
+        payment_day = entry.get('form_payment_date') if entry.get('weeks') else entry['date']
+        if payment_day:
             st.caption('Fecha de pago en Fundatec')
-            st.code(date.fromisoformat(entry['date']).strftime('%d/%m/%Y'), language=None)
+            st.code(date.fromisoformat(payment_day).strftime('%d/%m/%Y'), language=None)
     st.caption('Los pagos recibidos se registran en Registros → Movimientos.')
+
+
+def request_copy_field(label, value):
+    st.markdown('**' + label + '**')
+    if value:
+        st.code(value, language=None)
+    else:
+        st.info('Pendiente de completar en Staff.')
 
 
 def fundatec_form(data, store, submit, sid, aid, term, *, key):
     a = appointments(data, sid)[aid]
-    st.markdown('**Registrar la asistencia que llené en Fundatec**')
-    st.caption('Ingrese las mismas fechas y horas del formulario. El monto queda nombrado y pendiente hasta que el estudiante reporte que recibió el dinero.')
-    distribution = st.radio('Distribución de horas', ['Horas por semana', 'Horas totales en una semana'], horizontal=True, key=key + '_distribution')
+    person = entities(data, 'student')[sid]
+    with st.expander('Distribución de horas y tarifa aprobada'):
+        distribution = st.radio('Distribución de horas', ['Horas por semana', 'Horas totales en una semana'], horizontal=True, key=key + '_distribution')
+        weekly = distribution == 'Horas por semana'
+        hours = st.text_input('Horas por semana' if weekly else 'Total de horas', '', key=key + '_hours')
+        st.caption(f"Tarifa aprobada: {a['currency']} {a['rate']} por hora. Vigencia: {a['start']} a {a['end']}.")
     weekly = distribution == 'Horas por semana'
-    first, last = st.columns(2)
-    start = first.date_input('Inicio de la asistencia en Fundatec', value=None, key=key + '_start')
-    end = last.date_input('Final de la asistencia en Fundatec', value=None, key=key + '_end')
-    hours = st.text_input('Horas por semana' if weekly else 'Horas de esta solicitud', '', key=key + '_hours')
+    totals = st.container()
+    start = st.date_input('Fecha inicio', value=None, key=key + '_start')
+    end = st.date_input('Fecha final', value=None, key=key + '_end')
+    amount = None
     try:
         total_hours = number(hours)
         if weekly:
@@ -172,20 +184,37 @@ def fundatec_form(data, store, submit, sid, aid, term, *, key):
                 raise ValueError('Indique las fechas para calcular el total.')
             weeks = weekly_allocations(start.isoformat(), end.isoformat(), hours)
             total_hours *= len(weeks)
-            st.caption(f'{len(weeks)} semanas × {hours} horas = {total_hours} horas totales. Las semanas se cuentan de lunes a domingo; revise las fechas parciales del desglose.')
-            st.dataframe([{'Desde': w['start'], 'Hasta': w['end'], 'Horas': float(w['hours'])} for w in weeks], hide_index=True, width='stretch')
         amount = money(total_hours * number(a['rate']))
-        st.metric('Monto a registrar como nombrado', f"{a['currency']} {amount}")
+        with totals:
+            st.metric('Total de horas', str(total_hours))
+            st.metric('Monto total de la solicitud', f"{a['currency']} {amount}")
+        if weekly:
+            with st.expander('Revisar horas por semana'):
+                st.caption(f'{len(weeks)} semanas × {hours} horas = {total_hours} horas totales. Semanas de lunes a domingo; máximo 20 horas por semana.')
+                st.dataframe([{'Desde': w['start'], 'Hasta': w['end'], 'Horas': float(w['hours'])} for w in weeks], hide_index=True, width='stretch')
     except ValueError as error:
-        st.caption(f"Tarifa aprobada: {a['currency']} {a['rate']} por hora.")
+        with totals:
+            st.metric('Total de horas', '—')
+            st.metric('Monto total de la solicitud', '—')
         if hours and start is not None and end is not None:
             st.info(str(error))
+    request_copy_field('Acuerdo de Escuela o Comité Técnico', agreement_text(a))
+    request_copy_field('Justificación del gasto', 'Asistencia')
+    st.markdown('**Declaración jurada**')
+    st.caption('Revise el informe del semestre vigente antes de marcar la declaración jurada en Fundatec.')
+    request_copy_field('Carné', person.get('reference', ''))
+    request_copy_field('Tipo de asistencia', 'Ocasional')
+    request_copy_field('Proyecto', 'DeltaLAB')
     with st.form(key + '_' + sid + '_' + aid + '_' + str(st.session_state.get('revision', 0))):
-        payment_date = None
-        if weekly:
-            st.caption('El máximo de 20 horas se verifica en cada semana del período. El total queda nombrado, no pagado; la fecha real del depósito se registra después.')
+        payment_date = st.date_input('Fecha de pago indicada en el formulario Fundatec', value=None)
+        st.caption('Monto de esta solicitud para la fecha de pago')
+        if amount:
+            st.code(amount, language=None)
         else:
-            payment_date = st.date_input('Fecha de pago indicada en el formulario Fundatec', value=None)
+            st.info('Complete las horas y fechas para calcular el monto.')
+        if weekly:
+            st.caption('La fecha de pago es la indicada en Fundatec. Las horas se reservan en cada semana del período; la recepción real se registra después.')
+        else:
             st.caption('La semana de esta fecha controla el máximo de 20 horas. La recepción real se registra después.')
         reference = st.text_input('Número de solicitud de pago en Fundatec (opcional)')
         actor = st.text_input('Registrado por', key=key + '_actor')
@@ -198,6 +227,8 @@ def fundatec_form(data, store, submit, sid, aid, term, *, key):
                     start=start.isoformat(), end=end.isoformat(), reference=reference, actor=actor)
                 if weekly:
                     values['weekly_hours'] = hours
+                    if payment_date:
+                        values['form_payment_date'] = payment_date.isoformat()
                 else:
                     values.update(hours=hours, date=payment_date.isoformat())
                 submit(store, data, [values])
@@ -472,33 +503,30 @@ def proposal_results(data, store, submit, preview_key):
 
 def request_screen(data, store, submit):
     st.subheader('Solicitud de pago')
-    sid = choose_student(data, 'request_student')
+    sid = choose_student(data, 'request_student', label='Beneficiario (estudiante)')
     if not sid:
         return
     p = entities(data, 'student')[sid]
+    request_copy_field('Cédula', p.get('identity', ''))
+    st.caption('La cuenta a depositar y la moneda se completan en Fundatec.')
     options = appointments(data, sid)
     if not options:
         st.warning('No hay acuerdo aprobado para esta persona.')
         return
-    aid = st.selectbox('Acuerdo correspondiente', list(reversed(options)), format_func=lambda id: agreement_memo(options[id]))
-    a = options[aid]
-    term = choose_term(data, 'request_term')
-    complete, missing = completeness(data, sid, aid, term)
-    if complete:
-        st.success('✅ Documentos completos para el nombramiento y semestre seleccionados.')
-    else:
-        st.warning('Documentos pendientes: ' + ', '.join(missing))
-    request_documents(data, store, sid, aid, term)
-    st.caption('Copie la cédula para buscar al beneficiario. La cuenta y la moneda se completan en Fundatec. Registre abajo las mismas fechas y horas que ingresó en ese formulario.')
-    for label, text in [('Cédula',p.get('identity','')), ('Acuerdo de Escuela o Comité Técnico',agreement_text(a)),
-                        ('Justificación del gasto','Asistencia'), ('Carné',p.get('reference','')), ('Tipo de asistencia','Ocasional'), ('Teléfono',p.get('phone','')), ('Correo',p.get('email','')), ('Banco',p.get('bank','')), ('Cuenta',p.get('iban',''))]:
-        st.markdown('**' + label + '**')
-        if text:
-            st.code(text, language=None)
+    with st.expander('Nombramiento y expediente'):
+        aid = st.selectbox('Acuerdo correspondiente', list(reversed(options)), format_func=lambda id: agreement_memo(options[id]))
+        a = options[aid]
+        term = choose_term(data, 'request_term')
+        complete, missing = completeness(data, sid, aid, term)
+        if complete:
+            st.success('✅ Documentos completos para el nombramiento y semestre seleccionados.')
         else:
-            st.info('Pendiente de completar en Staff.')
-    st.write(f"Tarifa aprobada: {a['currency']} {a['rate']} por hora. Vigencia del acuerdo: {a['start']} a {a['end']}.")
-    st.caption('Marque la declaración jurada en Fundatec después de revisar el informe del semestre vigente. La app no la presenta ni la marca por usted.')
+            st.warning('Documentos pendientes: ' + ', '.join(missing))
     if term:
         fundatec_form(data, store, submit, sid, aid, term, key='request_fundatec_' + sid + '_' + aid + '_' + term)
+    with st.expander('Documentos y datos adicionales'):
+        request_documents(data, store, sid, aid, term)
+        for label, value in [('Teléfono', p.get('phone', '')), ('Correo', p.get('email', '')),
+                             ('Banco', p.get('bank', '')), ('Cuenta', p.get('iban', ''))]:
+            request_copy_field(label, value)
     st.caption('Los pagos de Fundatec cubren horas de asistencia. Los reintegros y adelantos personales se registran en Movimientos.')

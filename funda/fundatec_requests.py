@@ -92,6 +92,12 @@ def validate_request(data, p):
         raise ValueError('La fecha inicial de la asistencia supera la fecha final.')
     if p.get('term') not in terms(data) or any(int(p[field][:4]) != int(p['term'][:4]) for field in ('start', 'end', 'date')):
         raise ValueError('Seleccione el período del informe de matrícula correspondiente al año de la asistencia.')
+    if p.get('form_payment_date'):
+        form_date = date.fromisoformat(p['form_payment_date'])
+        if not authorization['start'] <= form_date.isoformat() <= authorization['end']:
+            raise ValueError('La fecha de pago del formulario debe estar dentro del acuerdo aprobado.')
+        if form_date.year != int(p['term'][:4]):
+            raise ValueError('La fecha de pago debe corresponder al año de la asistencia.')
     if not completeness(data, p['student'], p['authorization'], p['term'])[0]:
         raise ValueError('Complete el informe de matrícula y la identificación de este expediente antes de registrar la asistencia.')
     if weekly:
