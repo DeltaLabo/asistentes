@@ -23,12 +23,13 @@ def main():
         st.session_state.clear()
         st.session_state['assistant_source'] = source
     app_header('DeltaLAB: Asistentes', ROOT / 'assets/images/logo.svg')
+    st.sidebar.header('Autenticación')
     password = config['password']
     if not password.strip() or not hmac.compare_digest(password.encode(), funda_password().encode()):
-        st.info('Configure ASSISTANTS_PASSWORD como contraseña de entrada, o use el mismo valor en VIE_PASSWORD y FUNDA_PASSWORD.')
+        st.sidebar.info('Configure ASSISTANTS_PASSWORD como contraseña de entrada, o use el mismo valor en VIE_PASSWORD y FUNDA_PASSWORD.')
         return
     if st.session_state.get('assistant_auth') != source:
-        with st.form('assistant_login'):
+        with st.sidebar.form('assistant_login'):
             entered = st.text_input('Contraseña de Asistentes', type='password', key='assistant_password')
             login = st.form_submit_button('Entrar', type='primary')
         if login:
@@ -38,7 +39,7 @@ def main():
                 st.session_state['auth'] = source_stamp()
                 st.session_state['vie_authenticated_version'] = sha256(password.encode()).hexdigest()
                 st.rerun()
-            st.error('Contraseña incorrecta.')
+            st.sidebar.error('Contraseña incorrecta.')
         return
     if st.sidebar.button('Cerrar sesión de Asistentes'):
         st.session_state.clear()

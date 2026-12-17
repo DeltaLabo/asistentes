@@ -60,6 +60,7 @@ class AssistantsTests(unittest.TestCase):
              patch('funda.workspace.load_references'), patch('funda.workspace.attach_staff', side_effect=lambda data: data):
             app = self.open()
             self.assertFalse(app.tabs)
+            self.assertEqual(app.sidebar.text_input[0].label, 'Contraseña de Asistentes')
             vie.assert_not_called()
             funda.assert_not_called()
             app.text_input(key='assistant_password').set_value('wrong')

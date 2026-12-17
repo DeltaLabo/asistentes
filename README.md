@@ -62,7 +62,8 @@ El catálogo histórico y el generador de línea de comandos se conservan. `pyth
 
 ## Acceso y avances (2026-12-16)
 
-Entre una vez con la contraseña de Asistentes y escoja VIE o FUNDA. Se conserva
+Entre una vez con la contraseña de Asistentes en el lateral izquierdo, bajo
+**Autenticación**, y escoja VIE o FUNDA. Los módulos se habilitan tras entrar. Se conserva
 la contraseña adicional de Coordinación. ASSISTANTS_PASSWORD es opcional si los
 valores existentes VIE_PASSWORD y FUNDA_PASSWORD ya coinciden.
 

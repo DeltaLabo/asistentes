@@ -287,7 +287,8 @@ def closure_screen(tables, client, sha, local_path):
 
 def workspace(config):
     with st.sidebar:
-        st.header("Autenticación VIE")
+        if not st.session_state.get('assistant_auth'):
+            st.header("Autenticación VIE")
         allowed = authenticated(config["password"])
     if not allowed:
         return

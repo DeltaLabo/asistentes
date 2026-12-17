@@ -3,7 +3,9 @@
 ## Resumed work — 2026-12-16
 
 The user explicitly resumed all collected requests ("si dale haz todo").
-Asistentes uses one entry password before VIE/FUNDA selection. Prefer
+Asistentes uses one entry password in the left sidebar under Autenticación,
+before VIE/FUNDA selection. Keep all private modules blocked until login; do not
+move the login to the main page or repeat per-module authentication headings. Prefer
 ASSISTANTS_PASSWORD; existing equal VIE_PASSWORD and FUNDA_PASSWORD values work
 without changing secrets. Mismatched or blank entry settings fail closed. Retain
 FUNDATEC_ADMIN_PASSWORD as an independent Coordination gate and invalidate all

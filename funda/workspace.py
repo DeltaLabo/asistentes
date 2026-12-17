@@ -310,7 +310,8 @@ def coordination_screen(data, store):
 
 def workspace():
     with st.sidebar:
-        st.header('Autenticación FUNDA')
+        if not st.session_state.get('assistant_auth'):
+            st.header('Autenticación FUNDA')
         allowed = authenticated()
     if not allowed:
         return
