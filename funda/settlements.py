@@ -21,6 +21,7 @@ def plan_remaining(data, plan):
 
 
 def work_totals(data, student, currency, quote=None):
+    from funda.work_corrections import effective_events
     if quote is None:
         from funda.ledger import balances
         account = balances(data, student, currency)
@@ -33,7 +34,7 @@ def work_totals(data, student, currency, quote=None):
         if row['quote'] == quote:
             earned += Decimal(row['amount'])
             paid += Decimal(row['paid'])
-    for e in data['events']:
+    for e in effective_events(data):
         if e.get('student') != student or e.get('currency') != currency or e.get('quote', '') != quote:
             continue
         if e['kind'] == 'work':

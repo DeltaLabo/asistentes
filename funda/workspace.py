@@ -13,7 +13,7 @@ from funda.admin_screens import profiles, documents_screen, templates_screen, re
 from funda.student_summary import student_summary
 from funda.payment_rules import committed_hours
 from funda.settlements import received, request_remaining, plan_remaining, purchase_label, work_totals
-from funda.assigned_work_ui import edit_assigned_work, record_progress, work_table
+from funda.assigned_work_ui import edit_assigned_work, record_progress, work_table, correct_progress
 from funda.account_reconciliation import current_period
 
 
@@ -74,10 +74,10 @@ def quote_screen(data, store):
     if not student:
         return
     work_table(data, student)
-    action = st.radio('Acción del trabajo asignado', ['Registrar', 'Registrar avance', 'Editar'],
+    action = st.radio('Acción del trabajo asignado', ['Registrar', 'Editar', 'Corregir avance'],
                       horizontal=True, key='assignment_action')
-    if action == 'Registrar avance':
-        record_progress(data, store, student, submit)
+    if action == 'Corregir avance':
+        correct_progress(data, store, student, submit)
         return
     if action == 'Editar':
         edit_assigned_work(data, store, student, submit)
@@ -124,7 +124,7 @@ def movements_screen(data, store, record=None, *, student_mode=False, student=No
                           for e in purchases], hide_index=True, width='stretch')
         else:
             st.caption('No hay compras ni reintegros registrados para este estudiante y moneda.')
-    choices = ['expense', 'pay_expense', 'fundatec_receipt', 'personal_work_payment', 'repayment'] if student_mode else ['fundatec_receipt', 'personal_work_payment', 'loan', 'repayment', 'pay_expense', 'expense', 'work']
+    choices = ['expense', 'pay_expense', 'fundatec_receipt', 'personal_work_payment', 'repayment'] if student_mode else ['fundatec_receipt', 'personal_work_payment', 'loan', 'repayment', 'pay_expense', 'expense']
     kind = st.selectbox('Tipo', choices, format_func=KINDS.get)
     help_text = {
         'personal_work_payment': 'Registre el monto que usted entregó personalmente por trabajo ya realizado. Puede ser un abono parcial; el saldo restante se conserva. Los depósitos de Fundatec se registran por separado.',
@@ -206,8 +206,9 @@ def movements_screen(data, store, record=None, *, student_mode=False, student=No
             values['received_amount'] = st.text_input('Monto recibido de Fundatec', str(request_remaining(data, selected_payment)))
             st.caption('Ingrese solo este depósito. Puede ser menor que el saldo pendiente; la solicitud seguirá abierta por la diferencia.')
             if quotes:
-                values['work_applied'] = st.text_input('Parte del depósito que paga el trabajo seleccionado (opcional)',
-                    help='Déjelo vacío si el depósito solo se registra en la solicitud FUNDATEC.')
+                values['work_applied'] = st.text_input('Monto de este depósito aplicado al trabajo seleccionado (opcional)',
+                    help='Si recibió ₡90.000 y ₡60.000 pagan este trabajo, escriba 60000. Si todo paga este trabajo, escriba 90000. Déjelo vacío si aún no va a asignarlo a un trabajo. No registra otro pago ni cancela reintegros de compras.')
+                st.caption('Este monto reduce lo pendiente de ese trabajo usando el mismo depósito; no es un pago adicional. Seleccione el trabajo al que corresponde.')
         elif selected_plan:
             amount = st.text_input('Monto recibido de Fundatec', str(plan_remaining(data, selected_plan)))
             values.update(kind='payout', installment=selected_plan['id'], term=selected_plan.get('term'),
@@ -248,11 +249,20 @@ def movements_screen(data, store, record=None, *, student_mode=False, student=No
 
 
 def student_screen(data, store):
-    section = st.radio('Estudiantes', ['Perfil', 'Saldos', 'Documentos'], horizontal=True, key='student_section')
+    section = st.radio('Estudiantes', ['Perfil', 'Saldos', 'Avances', 'Documentos'], horizontal=True, key='student_section')
     if section == 'Perfil':
         profiles(data, store, submit)
     elif section == 'Documentos':
         documents_screen(data, store, submit)
+    elif section == 'Avances':
+        student = student_selector(data, 'progress_student')
+        if student:
+            work_table(data, student)
+            action = st.radio('Avances de mi trabajo', ['Registrar avance', 'Corregir avance'], horizontal=True)
+            if action == 'Registrar avance':
+                record_progress(data, store, student, submit)
+            else:
+                correct_progress(data, store, student, submit)
     else:
         st.subheader('Saldos')
         student = choose_student(data, 'balance_student')
@@ -264,11 +274,12 @@ def student_screen(data, store):
 
 def student_movements(data, student):
     with st.expander('Historial de movimientos'):
+        from funda.work_corrections import effective_events
         assignments = entities(data, 'quote')
         rows = [{'Fecha': event.get('date', ''), 'Movimiento': KINDS[event['kind']],
                  'Descripción': event.get('description', ''), 'Moneda': event['currency'],
                  'Monto': event['amount'], 'Trabajo': assignments.get(event.get('quote'), {}).get('description', ''),
-                 'Aplicado al trabajo': event.get('work_applied', '')} for event in data['events']
+                 'Aplicado al trabajo': event.get('work_applied', '')} for event in effective_events(data)
                 if event.get('student') == student and event['kind'] in KINDS and event['kind'] != 'fundatec_request']
         if rows:
             st.dataframe(rows, hide_index=True, width='stretch')

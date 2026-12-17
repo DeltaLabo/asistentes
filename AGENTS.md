@@ -1,5 +1,31 @@
 # DeltaLAB Asistentes
 
+## Resumed work — 2026-12-16
+
+The user explicitly resumed all collected requests ("si dale haz todo").
+Asistentes uses one entry password before VIE/FUNDA selection. Prefer
+ASSISTANTS_PASSWORD; existing equal VIE_PASSWORD and FUNDA_PASSWORD values work
+without changing secrets. Mismatched or blank entry settings fail closed. Retain
+FUNDATEC_ADMIN_PASSWORD as an independent Coordination gate and invalidate all
+private session state on credential/token/source changes.
+
+Students register their own assigned-work progress under Estudiantes > Avances,
+in direct new hours, never multiplying user-entered hours by hours per unit.
+Prevent progress beyond agreed hours. Assignment creation/terms stay in
+Coordination; student self-assignment remains deferred. Students and Coordination
+may correct individual progress entries with work_revision events, mandatory
+reason/recorder, frozen rate/unit terms, target/account version checks and no
+negative unpaid balance. Preserve original events and actual payments. Reject
+corrections across an account cut; those require explicit reconciliation. Use
+effective work entities in totals/history, and retain the correction history.
+The reported 72-to-432 error was verified: 72 was interpreted as units of 6 hours.
+Correct the identified record to 72 hours with append-only provenance; never
+repeat the repair or rewrite its original event.
+
+The receipt allocation field explains how much of the same received deposit
+pays the selected work. It creates no extra payment and does not reimburse
+purchases. Keep allocation explicit and optional.
+
 Read [the December 10 reconciliation](docs/WEB_APP_CONTEXT_2026-12-10.md) for
 the verified app URL, newer upstream credential names and deployment blockers.
 Use [deployment access](docs/DEPLOYMENT_ACCESS.md) for the specific missing/failed
@@ -17,11 +43,11 @@ The user clarified on 2026-12-16 that students register their own purchases
 (expense) and received reimbursements (pay_expense) under Estudiantes > Saldos.
 Allow these through the student write guard, retaining actual dates, positive
 amounts, partial reimbursements, category balances and idempotent saves. Purchases
-need no approved appointment or institutional dossier. Assigned-work creation and
-progress remain behind Coordination; that possible change was explicitly deferred.
+need no approved appointment or institutional dossier. Assigned-work creation stays in Coordination; student progress and correction
+follow the resumed scope above.
 
 Streamlit entry point app.py. The former Work Packages space hosts the VIE and
-FUNDA tabs. Keep their separate passwords, Fundatec's second coordination
+FUNDA tabs. Use one entry password and Fundatec's separate coordination
 password and authenticated access to each private repository. Keep static
 serving disabled. No private ledgers, documents, staff lists, budget snapshots
 or secrets belong in this checkout. Local paths are explicit read-only previews.

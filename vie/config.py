@@ -15,7 +15,7 @@ def settings():
         except (FileNotFoundError, StreamlitSecretNotFoundError):
             return default
     return {"token": get("VIE_TOKEN"),
-            "password": get("VIE_PASSWORD"),
+            "password": get("ASSISTANTS_PASSWORD", get("VIE_PASSWORD")),
             "repository": get("VIE_REPOSITORY", "DeltaLabo/vie"),
             "branch": get("VIE_BRANCH", "main"),
             "staff_token": get("ASSIST_TOKEN", get("STAFF_TOKEN")),

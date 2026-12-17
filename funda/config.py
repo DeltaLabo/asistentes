@@ -17,7 +17,7 @@ def setting(name, default=''):
 
 
 def funda_password():
-    return setting('FUNDA_PASSWORD', setting('FUNDATEC_PASSWORD'))
+    return setting('ASSISTANTS_PASSWORD', setting('FUNDA_PASSWORD', setting('FUNDATEC_PASSWORD')))
 
 
 def staff_token():
@@ -54,6 +54,17 @@ def require_write_access(payloads):
         kind = payload.get('kind')
         if kind == 'document':
             continue
+        if kind == 'work_revision':
+            # Ledger validation constrains target, frozen terms, balances and history.
+            continue
+        if kind == 'work' and payload.get('quote') and payload.get('agreement_hash'):
+            if payload.get('historical') or payload.get('source'):
+                raise ValueError('El avance debe registrar horas actuales del trabajo asignado.')
+            if 'hours' not in payload:
+                raise ValueError('Ingrese las horas realizadas del avance.')
+            if date.fromisoformat(payload.get('date') or '') > today():
+                raise ValueError('La fecha del avance no puede estar en el futuro.')
+            continue
         if kind not in ('expense', 'fundatec_receipt', 'personal_work_payment', 'pay_expense', 'repayment') and not (
                 kind == 'payout' and payload.get('installment')):
             raise ValueError('Abra Coordinación e ingrese la segunda contraseña para guardar cambios administrativos.')
@@ -62,7 +73,7 @@ def require_write_access(payloads):
 
 
 def lock_coordinator():
-    retained = {key: st.session_state[key] for key in ('auth', 'snapshot', 'selected_student', 'pending', 'assistant_source', 'assistant_area', 'vie_authenticated_version')
+    retained = {key: st.session_state[key] for key in ('auth', 'snapshot', 'selected_student', 'pending', 'assistant_source', 'assistant_auth', 'assistant_area', 'vie_authenticated_version')
                 if key in st.session_state}
     for key in list(st.session_state):
         if key not in retained:
@@ -100,6 +111,8 @@ def authenticated():
     # Clear private state on password, token or source changes.
     stamp = source_stamp()
     if st.session_state.get('auth') == stamp:
+        if st.session_state.get('assistant_auth') and st.session_state.get('assistant_auth') == st.session_state.get('assistant_source'):
+            return True
         if st.sidebar.button('Cerrar sesión'):
             st.session_state.clear()
             st.rerun()

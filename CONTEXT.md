@@ -43,3 +43,11 @@ An automated check writes a task-local `check.md` inside `tmp/` or beside its de
 
 Root files follow the [shared convention](../workspace/ROOT_FILES.md).
 <!-- organization-workspace:end -->
+
+
+## Current authentication check (2026-12-16)
+
+The user authorized one shared entry before VIE/FUNDA selection, superseding the
+separate-tab-password check in the generated template above. Validate shared login,
+logout, credential/source invalidation, the independent Coordination gate and
+student direct-hour progress/corrections. See AGENTS.md for the current scope.

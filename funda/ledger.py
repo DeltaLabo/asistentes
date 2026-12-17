@@ -19,7 +19,7 @@ KINDS = {
 ASSISTANCE_KINDS = {
     'student', 'student_profile', 'student_status', 'quote', 'quote_revision', 'account_cut',
     'installment', 'term', 'authorization', 'document', 'proposal', 'revoke_authorization',
-    'work_opening', *KINDS,
+    'work_opening', 'work_revision', *KINDS,
 }
 
 PROFILE_FIELDS = {
@@ -60,6 +60,10 @@ def money(value, allow_zero=False):
 
 def entities(data, kind):
     result = {e['id']: e for e in data['events'] if e['kind'] == kind}
+    if kind == 'work':
+        for event in data['events']:
+            if event['kind'] == 'work_revision' and event['work'] in result:
+                result[event['work']] = dict(result[event['work']], **event['fields'])
     if kind == 'quote':
         for event in data['events']:
             if event['kind'] == 'quote_revision' and event['quote'] in result:
@@ -81,9 +85,10 @@ def active_students(data):
 
 
 def balances(data, student, currency):
+    from funda.work_corrections import effective_events
     totals = {key: Decimal(0) for key in KINDS}
     closed_work = Decimal(0)
-    for event in data['events']:
+    for event in effective_events(data):
         if event['kind'] == 'account_cut' and event['student'] == student and event['currency'] == currency:
             closed_work += Decimal(event['closed_work'])
         if event['kind'] in totals and event['student'] == student and event['currency'] == currency:
@@ -160,6 +165,9 @@ def validate(data, payload):
     if kind == 'quote_revision':
         from funda.assigned_work import validate_revision
         return validate_revision(data, p)
+    if kind == 'work_revision':
+        from funda.work_corrections import validate_correction
+        return validate_correction(data, p)
     if kind == 'work_opening':
         from funda.work_control import validate_opening
         return validate_opening(data, p)
@@ -236,9 +244,17 @@ def validate(data, payload):
             p['unit'] = quote.get('unit', 'horas')
             p['hours_per_unit'] = quote.get('hours_per_unit', '1')
             p['rate'] = quote['rate']
-        p['quantity'] = str(number(p['quantity']))
         p['hours_per_unit'] = str(number(p['hours_per_unit']))
-        p['hours'] = str(Decimal(p['quantity']) * Decimal(p['hours_per_unit']))
+        if p.get('agreement_hash') and 'hours' in p:
+            p['hours'] = str(number(p['hours']))
+            p['quantity'] = str(Decimal(p['hours']) / Decimal(p['hours_per_unit']))
+        else:
+            p['quantity'] = str(number(p['quantity']))
+            p['hours'] = str(Decimal(p['quantity']) * Decimal(p['hours_per_unit']))
+        if p.get('agreement_hash'):
+            from funda.work_control import assignment_progress
+            if Decimal(p['hours']) > assignment_progress(data, quote)['available']:
+                raise ValueError('Las horas del avance superan las horas acordadas pendientes.')
         p['rate'] = money(p['rate'])
         p['amount'] = money(Decimal(p['hours']) * Decimal(p['rate']))
     else:

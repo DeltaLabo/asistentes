@@ -1,10 +1,11 @@
 """DeltaLAB: Asistentes."""
 from hashlib import sha256
+import hmac
 from pathlib import Path
 
 import streamlit as st
 
-from funda.config import source_stamp
+from funda.config import source_stamp, funda_password
 from funda.workspace import workspace as fundatec_workspace
 from scripts.ui import app_header
 from vie.config import settings as vie_settings
@@ -22,6 +23,26 @@ def main():
         st.session_state.clear()
         st.session_state['assistant_source'] = source
     app_header('DeltaLAB: Asistentes', ROOT / 'assets/images/logo.svg')
+    password = config['password']
+    if not password.strip() or not hmac.compare_digest(password.encode(), funda_password().encode()):
+        st.info('Configure ASSISTANTS_PASSWORD como contraseña de entrada, o use el mismo valor en VIE_PASSWORD y FUNDA_PASSWORD.')
+        return
+    if st.session_state.get('assistant_auth') != source:
+        with st.form('assistant_login'):
+            entered = st.text_input('Contraseña de Asistentes', type='password', key='assistant_password')
+            login = st.form_submit_button('Entrar', type='primary')
+        if login:
+            if hmac.compare_digest(entered.encode(), password.encode()):
+                st.session_state.pop('assistant_password', None)
+                st.session_state['assistant_auth'] = source
+                st.session_state['auth'] = source_stamp()
+                st.session_state['vie_authenticated_version'] = sha256(password.encode()).hexdigest()
+                st.rerun()
+            st.error('Contraseña incorrecta.')
+        return
+    if st.sidebar.button('Cerrar sesión de Asistentes'):
+        st.session_state.clear()
+        st.rerun()
     vie, fundatec = st.tabs(['VIE', 'FUNDA'], key='assistant_area', on_change='rerun')
     if vie.open:
         with vie:

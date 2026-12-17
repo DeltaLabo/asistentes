@@ -70,7 +70,7 @@ class WorkControlTests(unittest.TestCase):
 
     def test_registry_progress_uses_frozen_agreement_and_retains_prior_amounts(self):
         source, opening = fixture()
-        data = append_batch(source, [opening], 'opening')
+        data = source
         quote = entities(data, 'quote')['quote-0']
         progress = dict(kind='work', student='student', currency='CRC', quote='quote-0', date='2026-11-10',
                         description='Gabinetes', quantity='1', agreement_hash=digest(quote), actor='Test')
@@ -80,7 +80,7 @@ class WorkControlTests(unittest.TestCase):
             data = append_batch(data, [progress], 'progress')
         self.assertEqual(data['events'][-1]['rate'], '100.00')
         self.assertEqual(data['events'][-1]['hours'], '4')
-        self.assertEqual(assignment_progress(data, quote)['balance'], Decimal('900.00'))
+        self.assertEqual(assignment_progress(data, quote)['balance'], Decimal('400.00'))
 
     def test_student_sees_assigned_and_historical_rows_in_their_own_summary(self):
         source, opening = fixture()

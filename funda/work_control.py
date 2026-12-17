@@ -67,7 +67,7 @@ def opening_rows(data, student, currency):
 def assignment_progress(data, quote):
     student, currency, identifier = quote['student'], quote['currency'], quote['id']
     opening = [row for row in opening_rows(data, student, currency) if row['quote'] == identifier]
-    entries = opening + [e for e in data['events'] if e['kind'] == 'work' and e.get('quote') == identifier]
+    entries = opening + [e for e in entities(data, 'work').values() if e.get('quote') == identifier]
     hours = sum((Decimal(e['hours']) for e in entries), Decimal(0))
     agreed_hours = Decimal(quote['hours'])
     # Units from historic work may use direct hours or an older work rate.

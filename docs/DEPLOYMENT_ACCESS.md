@@ -93,3 +93,16 @@ the before-remediation observation, not the current deployment configuration.
 Until these checks pass, the deployment-access issue remains open even though
 the product tests pass. The current failure does not justify copying private
 sources into this repository, changing Staff identities or weakening passwords.
+
+
+## Shared entry and progress corrections — 2026-12-16
+
+The user authorized replacing the two entry prompts with one login before the
+VIE/FUNDA tabs. Existing equal VIE_PASSWORD and FUNDA_PASSWORD values work without
+secret edits. ASSISTANTS_PASSWORD optionally overrides both. A blank shared
+setting or unequal effective legacy passwords blocks both private areas; the
+Coordination password and all repository-scoped tokens remain independent.
+Verify one entry prompt, both authenticated read paths, Estudiantes > Avances
+with direct hours and correction history, then logout and reload. This supersedes
+the separate-tab-login completion checks above; their dated observations remain
+historical. No new successful live Coordination login is implied.

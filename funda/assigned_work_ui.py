@@ -107,14 +107,45 @@ def record_progress(data, store, student, submit):
     selected = st.selectbox('Trabajo realizado', list(choices), format_func=lambda key: choices[key]['description'])
     quote = choices[selected]
     progress = assignment_progress(data, quote)
-    unit = quote.get('unit', 'horas')
-    st.caption(f"Quedan {progress['available']} horas acordadas. "
-               f"Cada unidad equivale a {quote.get('hours_per_unit', '1')} horas a {quote['currency']} {quote['rate']} por hora.")
+    st.caption(f"Realizadas: {progress['hours']} h · Acordadas: {quote['hours']} h · Pendientes de realizar: {progress['available']} h.")
+    st.info('Ingrese solo las horas nuevas de este avance, no el total acumulado. Las horas se usan directamente, sin multiplicarlas por unidades.')
     with st.form(f'work_progress_{selected}_{st.session_state.get("revision", 0)}'):
         day = st.date_input('Fecha del avance', value=today(), max_value=today())
-        quantity = st.text_input(f'Cantidad realizada ({unit})')
+        hours = st.text_input('Horas realizadas en este avance', help='Si realizó 72 horas, escriba 72.')
         actor = st.text_input('Registrado por')
         if st.form_submit_button('Guardar avance', disabled=store is None, type='primary'):
             submit(store, data, [dict(kind='work', student=student, currency=quote['currency'],
-                date=day.isoformat(), description=quote['description'], quote=selected, quantity=quantity,
+                date=day.isoformat(), description=quote['description'], quote=selected, hours=hours,
                 agreement_hash=digest(quote), actor=actor)])
+
+
+def correct_progress(data, store, student, submit):
+    from funda.account_reconciliation import account_version
+    from funda.ledger import today
+
+    choices = {key: e for key, e in entities(data, 'work').items()
+               if e['student'] == student and e.get('quote')}
+    if not choices:
+        st.info('No hay avances de trabajos asignados para corregir.')
+        return
+    selected = st.selectbox('Avance a corregir', list(choices),
+        format_func=lambda key: f"{choices[key]['date']} · {choices[key]['description']} · {choices[key]['hours']} h · {key[-8:]}")
+    current = choices[selected]
+    st.caption('Cambie las horas de este avance, no el total acumulado. Use 0 para anular un avance erróneo. Se conserva el historial y no se modifican pagos recibidos ni la tarifa acordada.')
+    with st.form(f'correct_progress_{selected}_{digest(current)}'):
+        day = st.date_input('Fecha correcta del avance', value=date.fromisoformat(current['date']), max_value=today())
+        hours = st.text_input('Horas correctas de este avance', value=current['hours'])
+        reason = st.text_input('Motivo de la corrección')
+        actor = st.text_input('Registrado por')
+        if st.form_submit_button('Guardar corrección del avance', disabled=store is None, type='primary'):
+            submit(store, data, [dict(kind='work_revision', work=selected, student=student,
+                expected_hash=digest(current), account_hash=account_version(data, student),
+                date=day.isoformat(), hours=hours, notes=reason, actor=actor)])
+    revisions = [e for e in data['events'] if e['kind'] == 'work_revision' and e['work'] == selected]
+    if revisions:
+        with st.expander('Historial de correcciones de este avance'):
+            original = next(e for e in data['events'] if e['id'] == selected)
+            st.caption(f"Registro original: {original['hours']} horas el {original['date']}.")
+            st.dataframe([{'Fecha de corrección': e['recorded_at'], 'Horas correctas': e['fields']['hours'],
+                           'Motivo': e['notes'], 'Registrado por': e['actor']} for e in revisions],
+                         hide_index=True, width='stretch')

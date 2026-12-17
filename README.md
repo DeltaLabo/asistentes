@@ -17,7 +17,7 @@ y referencia. Después registra **Reintegro de compras** cuando recibe el dinero
 los reintegros pueden ser parciales. El saldo pendiente se actualiza sin pasar
 por Coordinación. Los trabajos asignados siguen siendo administrados por Coordinación.
 
-En **Estudiantes → Saldos → Mis trabajos** se consultan unidades, horas por unidad, tarifa, avance, pagos y pendiente de cada trabajo. Coordinación registra los acuerdos y el avance desde **Trabajos asignados**. El avance usa las condiciones del acuerdo seleccionado.
+En **Estudiantes → Saldos → Mis trabajos** se consultan unidades, horas por unidad, tarifa, avance, pagos y pendiente de cada trabajo. Coordinación registra los acuerdos desde **Trabajos asignados**. El estudiante registra y corrige sus avances desde **Estudiantes → Avances**, usando horas directas y la tarifa del acuerdo seleccionado.
 
 Los depósitos de FUNDATEC se confirman en la solicitud correspondiente. Si un depósito paga un trabajo, también se puede indicar el trabajo y el monto aplicado al registrarlo. Compras y adelantos conservan sus propios saldos.
 
@@ -58,3 +58,24 @@ Las pruebas usan datos ficticios o GitHub simulado.
 ## Archivo de Work Packages
 
 El catálogo histórico y el generador de línea de comandos se conservan. `python scripts/generate_work_packages.py 012026` usa LuaLaTeX y permite recuperar un paquete desde el CSV original.
+
+
+## Acceso y avances (2026-12-16)
+
+Entre una vez con la contraseña de Asistentes y escoja VIE o FUNDA. Se conserva
+la contraseña adicional de Coordinación. ASSISTANTS_PASSWORD es opcional si los
+valores existentes VIE_PASSWORD y FUNDA_PASSWORD ya coinciden.
+
+En FUNDA > Estudiantes > Avances registre las **horas nuevas de este avance**,
+no unidades ni el acumulado. Si realizó 72 horas, ingrese 72; no se multiplican
+por las horas por unidad. No se permite superar las horas acordadas.
+Use Corregir avance para reemplazar las horas de una entrada equivocada, o 0
+para anularla, indicando el motivo y quién registra. La corrección conserva el
+original y recalcula el saldo, sin cambiar pagos reales ni tarifas. Los avances
+anteriores a un corte o con pagos superiores al nuevo trabajo requieren
+conciliación. Coordinación conserva la asignación de trabajos y puede corregir
+avances desde Trabajos asignados > Corregir avance.
+
+Al confirmar un depósito FUNDATEC, el monto aplicado al trabajo seleccionado
+indica cuánto de ese mismo depósito paga ese trabajo. No crea otro pago ni
+cancela reintegros de compras.

@@ -36,6 +36,8 @@ def authenticated(password):
         return False
     version = hashlib.sha256(password.encode()).hexdigest()
     if st.session_state.get("vie_authenticated_version") == version:
+        if st.session_state.get('assistant_auth') and st.session_state.get('assistant_auth') == st.session_state.get('assistant_source'):
+            return True
         if st.button("Log out"):
             st.session_state.clear()
             st.rerun()

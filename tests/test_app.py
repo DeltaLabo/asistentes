@@ -33,7 +33,7 @@ def vie_tables():
 
 class AssistantsTests(unittest.TestCase):
     def setUp(self):
-        env = patch.dict(os.environ, dict(VIE_PASSWORD='vie-fixture', VIE_TOKEN='', VIE_LOCAL_PATH='fixture',
+        env = patch.dict(os.environ, dict(VIE_PASSWORD='shared-fixture', ASSISTANTS_PASSWORD='shared-fixture', VIE_TOKEN='', VIE_LOCAL_PATH='fixture',
                                           FUNDATEC_PASSWORD='funda-fixture', FUNDATEC_ADMIN_PASSWORD='coord-fixture',
                                           FUNDATEC_TOKEN=''))
         env.start()
@@ -51,40 +51,60 @@ class AssistantsTests(unittest.TestCase):
         self.assertFalse(app.exception)
 
     def login_funda(self, app):
-        app.sidebar.text_input[0].set_value('funda-fixture')
+        app.text_input(key='assistant_password').set_value('shared-fixture')
         self.click(app, 'Entrar')
 
-    def test_funda_login_uses_deployed_password_before_legacy_name(self):
-        with patch.dict(os.environ, {'FUNDA_PASSWORD': 'funda-fixture', 'FUNDATEC_PASSWORD': 'old-fixture'}), \
-             patch('funda.workspace.local_read', return_value={'version': 1, 'events': []}) as read, \
+    def test_single_login_blocks_all_reads_and_unlocks_both_areas(self):
+        with patch('vie.workspace.load_local', return_value=vie_tables()) as vie, \
+             patch('funda.workspace.local_read', return_value={'version': 1, 'events': []}) as funda, \
              patch('funda.workspace.load_references'), patch('funda.workspace.attach_staff', side_effect=lambda data: data):
             app = self.open()
-            self.choose(app, 'FUNDA')
-            app.sidebar.text_input[0].set_value('old-fixture')
+            self.assertFalse(app.tabs)
+            vie.assert_not_called()
+            funda.assert_not_called()
+            app.text_input(key='assistant_password').set_value('wrong')
             self.click(app, 'Entrar')
             self.assertTrue(app.error)
-            read.assert_not_called()
+            vie.assert_not_called()
             self.login_funda(app)
-            read.assert_called_once()
-
-    def test_each_tab_requires_its_own_password_before_private_reads(self):
-        with patch('vie.workspace.load_local') as vie, patch('funda.workspace.local_read') as funda:
-            app = self.open()
             self.assertEqual([tab.label for tab in app.tabs], ['VIE', 'FUNDA'])
-            self.assertEqual(app.sidebar.text_input[0].label, 'VIE password')
+            vie.assert_called_once()
             self.choose(app, 'FUNDA')
-            app.sidebar.text_input[0].set_value('vie-fixture')
-            self.click(app, 'Entrar')
-            self.assertTrue(app.error)
-            self.assertFalse(app.dataframe)
+            funda.assert_called_once()
+            self.assertFalse(app.text_input)
+            self.click(app, 'Cerrar sesión de Asistentes')
+            self.assertFalse(app.tabs)
+            self.assertNotIn('snapshot', app.session_state)
+            self.assertNotIn('auth', app.session_state)
+
+    def test_blank_shared_password_fails_closed_without_private_reads(self):
+        with patch.dict(os.environ, {'ASSISTANTS_PASSWORD': ''}), \
+             patch('vie.workspace.load_local') as vie, patch('funda.workspace.local_read') as funda:
+            app = self.open()
+            self.assertTrue(app.info)
+            self.assertFalse(app.tabs)
             vie.assert_not_called()
             funda.assert_not_called()
 
-    def test_vie_keeps_existing_weeks_and_uses_the_annual_budget_in_appointments_and_reports(self):
+    def test_password_change_clears_private_and_coordinator_state(self):
         with patch('vie.workspace.load_local', return_value=vie_tables()):
             app = self.open()
-            app.sidebar.text_input[0].set_value('vie-fixture')
-            self.click(app, 'Log in')
+            self.login_funda(app)
+            app.session_state['coordinator_auth'] = source_stamp()
+            app.session_state['snapshot'] = {'private': 'fixture'}
+            with patch.dict(os.environ, {'ASSISTANTS_PASSWORD': 'replacement'}):
+                app.run()
+                self.assertFalse(app.tabs)
+                self.assertNotIn('snapshot', app.session_state)
+                self.assertNotIn('coordinator_auth', app.session_state)
+
+    def test_vie_keeps_existing_weeks_and_uses_the_annual_budget_in_appointments_and_reports(self):
+        with patch('vie.workspace.load_local', return_value=vie_tables()), \
+             patch('funda.workspace.local_read', return_value={'version': 1, 'events': []}), \
+             patch('funda.workspace.load_references'), patch('funda.workspace.attach_staff', side_effect=lambda data: data):
+            app = self.open()
+            app.text_input(key='assistant_password').set_value('shared-fixture')
+            self.click(app, 'Entrar')
             app.number_input(key='planning_year').set_value(2027).run()
             self.assertFalse(app.exception)
             self.assertEqual(app.dataframe[0].value['Scholarship budget (CRC)'].sum(), 1_000_000)
@@ -101,7 +121,7 @@ class AssistantsTests(unittest.TestCase):
             self.assertFalse(app.error)
             self.assertEqual(len(app.get('download_button')), 2)
             self.choose(app, 'FUNDA')
-            self.assertEqual(app.sidebar.text_input[0].label, 'Contraseña')
+            self.assertFalse(app.sidebar.text_input)
             self.choose(app, 'VIE')
             self.assertFalse(app.sidebar.text_input)
 
@@ -117,8 +137,8 @@ class AssistantsTests(unittest.TestCase):
             source.parent.mkdir(parents=True)
             source.write_text(json.dumps({'version': 1, 'closures': [record]}), encoding='utf-8')
             app = self.open()
-            app.sidebar.text_input[0].set_value('vie-fixture')
-            self.click(app, 'Log in')
+            app.text_input(key='assistant_password').set_value('shared-fixture')
+            self.click(app, 'Entrar')
             app.radio(key='vie_section').set_value('Cierre de ejecución').run()
             self.assertFalse(app.exception)
             self.assertFalse(app.error)
@@ -145,6 +165,9 @@ class AssistantsTests(unittest.TestCase):
             self.assertTrue(app.selectbox(key='profile_student'))
             app.radio(key='student_section').set_value('Documentos').run()
             self.assertEqual(len(app.get('file_uploader')), 2)
+            app.radio(key='student_section').set_value('Avances').run()
+            self.assertFalse(app.exception)
+            self.assertFalse(any(b.label == 'Registrar trabajo asignado' for b in app.button))
             app.radio(key='section').set_value('Coordinación').run()
             self.assertFalse(any(r.key == 'coordination_section' for r in app.radio))
             app.text_input(key='coordinator_password').set_value('coord-fixture')
