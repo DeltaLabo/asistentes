@@ -117,3 +117,12 @@ Coordination still required its second password. Logout and reload returned the
 single entry prompt with no private tables. No test movements, uploads or payments
 were submitted; the one user-authorized canonical correction was separately
 verified against the private Fundatec ledger.
+
+
+Follow-up verified 2026-12-16: shared authentication is in the left sidebar under
+Autenticación, with no duplicate VIE/FUNDA login headings. Both areas stay blocked
+before login. Source 8f6b7f8 also loaded the explicitly authorized record
+reassignment: selected linked business entries appeared only under the corrected
+destination; source profile had no moved work or requests. Personal documents and
+existing destination work were retained. No test saves/uploads were made.
+Logout/reload restored the sidebar password gate with no private content.
