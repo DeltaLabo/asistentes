@@ -59,6 +59,8 @@ def money(value, allow_zero=False):
 
 
 def entities(data, kind):
+    from funda.record_reassignments import project_records
+    data = project_records(data)
     result = {e['id']: e for e in data['events'] if e['kind'] == kind}
     if kind == 'work':
         for event in data['events']:
@@ -308,6 +310,8 @@ def validate(data, payload):
 
 def append_batch(data, payloads, operation_id):
     """One atomic operation; replay of the same ID cannot duplicate its entries."""
+    from funda.record_reassignments import project_records
+    data = project_records(data)
     old = [e for e in data['events'] if e.get('operation') == operation_id]
     fingerprint = digest(payloads)
     if old:

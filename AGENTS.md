@@ -28,6 +28,16 @@ The receipt allocation field explains how much of the same received deposit
 pays the selected work. It creates no extra payment and does not reimburse
 purchases. Keep allocation explicit and optional.
 
+Explicit wrong-person corrections can be represented by record_reassignment
+audit events in the private Fundatec ledger. Project their student/authorization
+patches for reads, retaining linked quote/request/work IDs and original events.
+Store saves must unproject _reassigned_originals before serializing, preserving
+raw history and the transfer receipt. This is a controlled maintenance path,
+not a student/UI event kind. Do not move Staff identities, personal documents or
+appointments to correct a misselected account. Validate the destination's own
+authorization/dossier, dependency closure, weekly limits and unchanged global
+totals before any specifically authorized transfer.
+
 Read [the December 10 reconciliation](docs/WEB_APP_CONTEXT_2026-12-10.md) for
 the verified app URL, newer upstream credential names and deployment blockers.
 Use [deployment access](docs/DEPLOYMENT_ACCESS.md) for the specific missing/failed

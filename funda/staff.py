@@ -94,4 +94,5 @@ def attach_staff(data, directory=None, links=None):
 
 def stored_ledger(data):
     """Personal data from Staff is transient and must never be copied to the ledger."""
-    return {key:value for key,value in data.items() if not key.startswith("_staff")}
+    from funda.record_reassignments import unproject_records
+    return unproject_records({key:value for key,value in data.items() if not key.startswith("_staff")})

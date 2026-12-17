@@ -51,7 +51,8 @@ class Store:
                 data = json.loads(base64.b64decode(body['content']))
             if not isinstance(data, dict) or data.get('version') != 1 or not isinstance(data.get('events'), list):
                 raise ValueError('Unsupported ledger')
-            return data, body['sha']
+            from funda.record_reassignments import project_records
+            return project_records(data), body['sha']
         except (ValueError, KeyError, TypeError):
             raise StoreError('El registro remoto no tiene un formato válido.') from None
 
@@ -126,7 +127,8 @@ def local_read():
     data = local_json('data/ledger.json')
     if data.get('version') != 1 or not isinstance(data.get('events'), list):
         raise StoreError('El registro local no tiene un formato válido.')
-    return data
+    from funda.record_reassignments import project_records
+    return project_records(data)
 
 
 def local_file(meta):

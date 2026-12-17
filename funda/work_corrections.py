@@ -6,6 +6,8 @@ from funda.ledger import balances, digest, entities, money, number, today
 
 
 def effective_events(data):
+    from funda.record_reassignments import project_records
+    data = project_records(data)
     works = entities(data, 'work')
     return [works[e['id']] if e['kind'] == 'work' else e for e in data['events']]
 
