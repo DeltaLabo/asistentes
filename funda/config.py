@@ -54,11 +54,11 @@ def require_write_access(payloads):
         kind = payload.get('kind')
         if kind == 'document':
             continue
-        if kind not in ('fundatec_receipt', 'personal_work_payment', 'pay_expense', 'repayment') and not (
+        if kind not in ('expense', 'fundatec_receipt', 'personal_work_payment', 'pay_expense', 'repayment') and not (
                 kind == 'payout' and payload.get('installment')):
             raise ValueError('Abra Coordinación e ingrese la segunda contraseña para guardar cambios administrativos.')
         if date.fromisoformat(payload.get('date') or '') > today():
-            raise ValueError('La fecha del movimiento recibido no puede estar en el futuro.')
+            raise ValueError('La fecha del movimiento no puede estar en el futuro.')
 
 
 def lock_coordinator():

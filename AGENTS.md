@@ -13,6 +13,13 @@ belong below the main flow. Weekly requests may retain form_payment_date without
 moving their weekly reservations; never turn that date into a received payment
 or override the amount derived from approved rate and hours.
 
+The user clarified on 2026-12-16 that students register their own purchases
+(expense) and received reimbursements (pay_expense) under Estudiantes > Saldos.
+Allow these through the student write guard, retaining actual dates, positive
+amounts, partial reimbursements, category balances and idempotent saves. Purchases
+need no approved appointment or institutional dossier. Assigned-work creation and
+progress remain behind Coordination; that possible change was explicitly deferred.
+
 Streamlit entry point app.py. The former Work Packages space hosts the VIE and
 FUNDA tabs. Keep their separate passwords, Fundatec's second coordination
 password and authenticated access to each private repository. Keep static

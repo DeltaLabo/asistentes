@@ -11,6 +11,12 @@ En **VIE → Cierre de ejecución** se consulta el cierre documentado del reposi
 
 ## Control de trabajo en FUNDA
 
+En **Estudiantes → Saldos → Registrar movimiento**, el estudiante registra
+**Compra pagada por estudiante** con fecha, descripción, monto, proveedor opcional
+y referencia. Después registra **Reintegro de compras** cuando recibe el dinero;
+los reintegros pueden ser parciales. El saldo pendiente se actualiza sin pasar
+por Coordinación. Los trabajos asignados siguen siendo administrados por Coordinación.
+
 En **Estudiantes → Saldos → Mis trabajos** se consultan unidades, horas por unidad, tarifa, avance, pagos y pendiente de cada trabajo. Coordinación registra los acuerdos y el avance desde **Trabajos asignados**. El avance usa las condiciones del acuerdo seleccionado.
 
 Los depósitos de FUNDATEC se confirman en la solicitud correspondiente. Si un depósito paga un trabajo, también se puede indicar el trabajo y el monto aplicado al registrarlo. Compras y adelantos conservan sus propios saldos.

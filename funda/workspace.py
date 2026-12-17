@@ -112,7 +112,7 @@ def movements_screen(data, store, record=None, *, student_mode=False, student=No
     b = balances(data, student, currency)
     st.write(f"Trabajo pendiente: {b['work']:,.2f} · Reintegros: {b['expenses']:,.2f} · Préstamos: {b['loans']:,.2f} {currency}")
     with st.expander('Compras y reintegros'):
-        st.caption('Consulte las compras y registre los reintegros que recibió. Las compras nuevas se registran en Coordinación.' if student_mode else 'Registre cualquier compra pagada por el estudiante: corte láser en LAIMI, tornillos, materiales u otros gastos. Use Compra pagada por estudiante. Los reintegros se registran por separado y pueden ser parciales.')
+        st.caption('Registre las compras que pagó con su dinero y los reintegros que recibió. Puede registrar reintegros parciales; el saldo pendiente se conserva.' if student_mode else 'Registre cualquier compra pagada por el estudiante: corte láser en LAIMI, tornillos, materiales u otros gastos. Use Compra pagada por estudiante. Los reintegros se registran por separado y pueden ser parciales.')
         st.metric('Compras pendientes de reintegro', f"{currency} {b['expenses']:,.2f}")
         purchases = [e for e in data['events'] if e['kind'] in ('expense', 'pay_expense')
                      and e['student'] == student and e['currency'] == currency]
@@ -124,7 +124,7 @@ def movements_screen(data, store, record=None, *, student_mode=False, student=No
                           for e in purchases], hide_index=True, width='stretch')
         else:
             st.caption('No hay compras ni reintegros registrados para este estudiante y moneda.')
-    choices = ['fundatec_receipt', 'personal_work_payment', 'repayment', 'pay_expense'] if student_mode else ['fundatec_receipt', 'personal_work_payment', 'loan', 'repayment', 'pay_expense', 'expense', 'work']
+    choices = ['expense', 'pay_expense', 'fundatec_receipt', 'personal_work_payment', 'repayment'] if student_mode else ['fundatec_receipt', 'personal_work_payment', 'loan', 'repayment', 'pay_expense', 'expense', 'work']
     kind = st.selectbox('Tipo', choices, format_func=KINDS.get)
     help_text = {
         'personal_work_payment': 'Registre el monto que usted entregó personalmente por trabajo ya realizado. Puede ser un abono parcial; el saldo restante se conserva. Los depósitos de Fundatec se registran por separado.',
@@ -138,6 +138,7 @@ def movements_screen(data, store, record=None, *, student_mode=False, student=No
     }
     if student_mode:
         help_text.update(personal_work_payment='Registre el pago personal que recibió por trabajo ya realizado.',
+            expense='Registre una compra que ya pagó con su dinero: corte láser en LAIMI, tornillos, materiales u otros gastos. El proveedor es opcional; el monto quedará pendiente de reintegro.',
             pay_expense='Registre el reintegro que recibió por una compra que había pagado.',
             repayment='Registre el dinero que devolvió para cancelar un adelanto.',
             fundatec_receipt='Seleccione el pago pendiente y registre únicamente el depósito que ya recibió.')
