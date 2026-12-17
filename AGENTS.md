@@ -38,6 +38,13 @@ appointments to correct a misselected account. Validate the destination's own
 authorization/dossier, dependency closure, weekly limits and unchanged global
 totals before any specifically authorized transfer.
 
+On 2026-12-17 the user explicitly requested removing the confirmed duplicate
+Fuentes assignment even from app history. Canonical private cleanup retained the
+original agreement and linked existing progress/receipt to it; there is now one
+72-hour assignment with unchanged paid/pending amounts. Do not recreate the
+removed duplicate or replay the earlier transfer from a stale snapshot. This was
+a one-off user-authorized cleanup, not a general exception for other history.
+
 Read [the December 10 reconciliation](docs/WEB_APP_CONTEXT_2026-12-10.md) for
 the verified app URL, newer upstream credential names and deployment blockers.
 Use [deployment access](docs/DEPLOYMENT_ACCESS.md) for the specific missing/failed
