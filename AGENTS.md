@@ -1,5 +1,9 @@
 # DeltaLAB Asistentes
 
+Student navigation order (2026-12-17): Saldos, Avances, Documentos, Perfil.
+Fresh sessions open Saldos by default. Keep Perfil available for occasional
+personal-data checks and preserve explicit navigation/selected-person state.
+
 ## Resumed work — 2026-12-16
 
 The user explicitly resumed all collected requests ("si dale haz todo").

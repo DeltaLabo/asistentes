@@ -249,7 +249,7 @@ def movements_screen(data, store, record=None, *, student_mode=False, student=No
 
 
 def student_screen(data, store):
-    section = st.radio('Estudiantes', ['Perfil', 'Saldos', 'Avances', 'Documentos'], horizontal=True, key='student_section')
+    section = st.radio('Estudiantes', ['Saldos', 'Avances', 'Documentos', 'Perfil'], horizontal=True, key='student_section')
     if section == 'Perfil':
         profiles(data, store, submit)
     elif section == 'Documentos':

@@ -163,6 +163,8 @@ class AssistantsTests(unittest.TestCase):
             app = self.open()
             self.choose(app, 'FUNDA')
             self.login_funda(app)
+            self.assertEqual(app.radio(key='student_section').value, 'Saldos')
+            app.radio(key='student_section').set_value('Perfil').run()
             self.assertTrue(app.selectbox(key='profile_student'))
             app.radio(key='student_section').set_value('Documentos').run()
             self.assertEqual(len(app.get('file_uploader')), 2)
