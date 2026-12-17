@@ -106,3 +106,14 @@ Verify one entry prompt, both authenticated read paths, Estudiantes > Avances
 with direct hours and correction history, then logout and reload. This supersedes
 the separate-tab-login completion checks above; their dated observations remain
 historical. No new successful live Coordination login is implied.
+
+
+Live verification of source 5f62bac, 2026-12-16: the single entry prompt unlocked
+VIE scholarship planning and FUNDA without a second tab login. Estudiantes >
+Avances showed direct-hour entry and correction controls. The repaired assignment
+showed 72 performed / 72 agreed / 0 remaining hours; its correction form showed
+72 with the original 432-hour entry retained in the expanded audit history.
+Coordination still required its second password. Logout and reload returned the
+single entry prompt with no private tables. No test movements, uploads or payments
+were submitted; the one user-authorized canonical correction was separately
+verified against the private Fundatec ledger.

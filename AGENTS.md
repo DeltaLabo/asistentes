@@ -19,8 +19,8 @@ negative unpaid balance. Preserve original events and actual payments. Reject
 corrections across an account cut; those require explicit reconciliation. Use
 effective work entities in totals/history, and retain the correction history.
 The reported 72-to-432 error was verified: 72 was interpreted as units of 6 hours.
-Correct the identified record to 72 hours with append-only provenance; never
-repeat the repair or rewrite its original event.
+The identified record was corrected remotely to 72 hours with append-only
+provenance; never repeat the repair or rewrite its original event.
 
 The receipt allocation field explains how much of the same received deposit
 pays the selected work. It creates no extra payment and does not reimburse
